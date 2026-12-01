@@ -9,6 +9,9 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
+import jakarta.servlet.http.HttpServletRequest;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.TimeUnit;
 import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.time.LocalDate;
@@ -24,6 +27,12 @@ public class VideoStatsController {
     private final VideoViewRepository views;
     private final VideoCommentRepository comments;
     private final VideoService videos;
+
+    // Simple per-video, per-client cooldown to prevent repeated requests inflating counts.
+    // In-memory protection is intentionally bounded; production-scale analytics should use Redis or DB deduplication.
+    private final ConcurrentHashMap<String, Long> recentViews = new ConcurrentHashMap<>();
+    private static final long VIEW_COOLDOWN_NANOS = TimeUnit.MINUTES.toNanos(2);
+    private static final int MAX_TRACKED_CLIENTS = 10000;
 
     public VideoStatsController(VideoViewRepository views, VideoCommentRepository comments, VideoService videos) {
         this.views = views;
@@ -78,9 +87,24 @@ public class VideoStatsController {
     }
 
     @PostMapping("/view")
-    public ResponseEntity<?> view(@PathVariable String videoId) {
+    public ResponseEntity<?> view(@PathVariable String videoId, HttpServletRequest request) {
         if (!exists(videoId)) return ResponseEntity.notFound().build();
-        views.save(new VideoView(videoId));
+        // Nginx overwrites X-Real-IP at the public edge; backend is internal to Docker.
+        String remote = request.getHeader("X-Real-IP");
+        if (remote == null || remote.isBlank()) remote = request.getRemoteAddr();
+        String key = videoId + ":" + remote;
+        long now = System.nanoTime();
+        synchronized (recentViews) {
+            if (recentViews.size() >= MAX_TRACKED_CLIENTS) {
+                recentViews.entrySet().removeIf(entry -> now - entry.getValue() >= VIEW_COOLDOWN_NANOS);
+                if (recentViews.size() >= MAX_TRACKED_CLIENTS) recentViews.clear();
+            }
+            Long previous = recentViews.get(key);
+            if (previous == null || now - previous >= VIEW_COOLDOWN_NANOS) {
+                views.save(new VideoView(videoId));
+                recentViews.put(key, now);
+            }
+        }
         return ResponseEntity.ok(Map.of("views", views.countByVideoId(videoId)));
     }
 }
