@@ -13,6 +13,7 @@ import { getEnv } from './utils/Env';
 import { getProfile } from './api/profile';
 
 const mediaUrl = (path: string) => path ? new URL(path, new URL(getEnv().MEDIA_BASE_URL + '/', window.location.origin)).toString() : '';
+const decodedPathSegment = (segment: string) => { try { return decodeURIComponent(segment); } catch { return ''; } };
 
 function App() {
   const [route, setRoute] = useState(window.location.pathname);
@@ -173,7 +174,7 @@ function App() {
       </aside>
       <div className="content-area">
         {route === '/studio' && auth && <CreatorStudio auth={auth} />}
-        {profileEmail && <PublicProfile email={decodeURIComponent(profileEmail)} onWatch={openVideo} />}
+        {profileEmail && <PublicProfile email={decodedPathSegment(profileEmail)} onWatch={openVideo} />}
         {route === '/profile' && auth && <section className="dashboard-page">
           <span className="eyebrow">YOUR SPACE</span><h1>My profile</h1>
           <p className="dashboard-subtitle">Manage your public profile and picture.</p>
