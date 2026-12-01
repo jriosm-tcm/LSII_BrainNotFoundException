@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { getComments, postComment as createComment, postReply, getLikes, toggleLike as updateLike } from '../api/comments';
+import { getComments, postComment as createComment, postReply, getAllLikes, toggleLike as updateLike } from '../api/comments';
 import { getVideoStats, editVideo } from '../api/videos';
 import type { Auth, Video, VideoComment as Comment, VideoStats } from '../types';
 
@@ -37,8 +37,9 @@ export function VideoExtras({ video, auth, onUpdated, onOpenProfile }: {
 
   useEffect(() => {
     let active = true;
-    Promise.all(comments.map(comment => getLikes(video.id, comment.id).then(response => [comment.id, response.data.likes] as const)))
-      .then(values => { if (active) setLikes(Object.fromEntries(values)); }).catch(() => {});
+    if (comments.length === 0) { setLikes({}); return; }
+    getAllLikes(video.id)
+      .then(response => { if (active) setLikes(response.data); }).catch(() => {});
     return () => { active = false; };
   }, [video.id, comments]);
 
