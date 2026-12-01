@@ -26,7 +26,7 @@ describe('profile editing (US-03)', () => {
     fireEvent.change(screen.getByLabelText('About you'), { target: { value: 'New biography' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
     await waitFor(() => expect(updateProfile).toHaveBeenCalledWith(
-      { description: 'New biography', avatarUrl: '' }, auth.header,
+      { description: 'New biography' }, auth.header,
     ));
     expect(await screen.findByRole('status')).toHaveTextContent('Profile saved successfully');
   });
