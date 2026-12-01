@@ -170,3 +170,24 @@ html body{background:#0b0b0c!important;color:#f5f5f5!important}
 .video-tags{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0 20px}
 .video-tag{font-size:12px;color:#b8f5a1;background:#1f301c;border:1px solid #35502e;padding:5px 10px;border-radius:100px}
 .video-category{font-size:12px;color:#88f96a;font-weight:700;margin-bottom:12px}
+
+
+/* Priority 4: public creator pages, threaded comments and accessible navigation */
+.public-profile{max-width:1120px}
+.public-profile-header{display:flex;align-items:center;gap:24px;padding:27px;background:#171719;border:1px solid #303034;border-radius:16px;margin:17px 0 34px}
+.public-profile-header h1{overflow-wrap:anywhere;font-size:clamp(23px,3vw,34px)}
+.public-profile-header .dashboard-subtitle{margin-bottom:10px;white-space:pre-wrap}
+.public-profile-avatar{height:100px;width:100px;flex-shrink:0;object-fit:cover;border-radius:50%;background:#293c23}
+.public-profile-fallback{display:grid;place-items:center;font-size:38px;font-weight:800;color:#8eff6b}
+.public-profile-videos{margin-top:22px}
+.public-profile-videos .video-card{display:flex;align-items:stretch}
+.creator-link,.comment-author{background:none;border:0;color:#a6f58b;padding:0;text-align:left;font-weight:700;cursor:pointer}
+.creator-link:hover,.comment-author:hover{text-decoration:underline;color:#53fc18}
+.comment-author{font-size:13px}
+.comment-content{min-width:0}
+.comment-reply{margin-left:22px;border-left:2px solid #303d2d;padding-left:17px;border-bottom:0}
+.comment-reply .comment-reply{margin-left:16px}
+.comment-reply-form{max-width:650px}
+.comment-actions{flex-wrap:wrap}
+.not-found-page{padding-top:36px}
+@media(max-width:650px){.public-profile-header{align-items:flex-start;flex-direction:column;padding:19px}.public-profile-avatar{width:75px;height:75px}.comment-reply{margin-left:12px;padding-left:10px}}
