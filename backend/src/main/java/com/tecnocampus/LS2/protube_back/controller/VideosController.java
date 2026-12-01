@@ -35,17 +35,26 @@ public class VideosController {
     public ResponseEntity<?> upload(@RequestPart("file") MultipartFile file,
                                     @RequestPart("title") String title,
                                     @RequestPart(value = "description", required = false) String description,
+                                    @RequestPart(value = "tags", required = false) String tags,
+                                    @RequestPart(value = "category", required = false) String category,
                                     Authentication authentication) throws IOException {
         try {
             return ResponseEntity.status(HttpStatus.CREATED)
-                    .body(videoService.uploadVideo(file, title, description, authentication.getName()));
+                    .body(videoService.uploadVideo(file, title, description, authentication.getName(), parseTags(tags), category));
         } catch (IllegalArgumentException ex) {
             return ResponseEntity.badRequest().body(java.util.Map.of("error", ex.getMessage()));
         }
     }
 
+    private static List<String> parseTags(String text) {
+        if (text == null || text.isBlank()) return List.of();
+        return java.util.Arrays.stream(text.split(",", -1)).map(String::trim).toList();
+    }
+
     public record MetadataUpdate(@NotBlank @Size(max = 200) String title,
-                                 @Size(max = 5000) String description) {}
+                                 @Size(max = 5000) String description,
+                                 List<String> tags,
+                                 @Size(max = 50) String category) {}
 
     @PutMapping("/{id}/metadata")
     public ResponseEntity<?> updateMetadata(@PathVariable String id,
@@ -53,7 +62,7 @@ public class VideosController {
                                             Authentication authentication) throws IOException {
         try {
             return ResponseEntity.ok(videoService.updateMetadata(id, authentication.getName(),
-                    input.title(), input.description()));
+                    input.title(), input.description(), input.tags(), input.category()));
         } catch (FileNotFoundException ex) {
             return ResponseEntity.notFound().build();
         } catch (AccessDeniedException ex) {
