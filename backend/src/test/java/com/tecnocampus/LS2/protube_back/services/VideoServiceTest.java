@@ -195,6 +195,17 @@ class VideoServiceTest {
     }
 
     @Test
+    void checksVideoExistenceByIdAndMp4WithoutEnumeratingCatalog() throws IOException {
+        legacy("55", "Real video", "creator@example.com");
+        service.importLegacyMetadata();
+        assertTrue(service.videoExists("55"));
+        assertFalse(service.videoExists("56"));
+        assertFalse(service.videoExists("../55"));
+        Files.delete(store.resolve("55.mp4"));
+        assertFalse(service.videoExists("55"));
+    }
+
+    @Test
     void emptyDatabaseReturnsNoVideos() {
         assertEquals(List.of(), service.getVideos());
     }
