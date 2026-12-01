@@ -65,7 +65,7 @@ public class CommentsController {
     @PostMapping
     public ResponseEntity<?> create(@PathVariable String videoId, @Valid @RequestBody CommentInput input,
                                     Authentication authentication) {
-        if (videos.getVideos().stream().noneMatch(v -> videoId.equals(v.get("id"))))
+        if (!videos.videoExists(videoId))
             return ResponseEntity.notFound().build();
         return ResponseEntity.status(201).body(comments.save(new VideoComment(videoId,
                 authentication.getName(), input.content().trim())));
