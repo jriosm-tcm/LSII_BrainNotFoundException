@@ -5,6 +5,7 @@ import com.tecnocampus.LS2.protube_back.services.VideoService;
 import com.tecnocampus.LS2.protube_back.stats.VideoView;
 import com.tecnocampus.LS2.protube_back.stats.VideoViewRepository;
 import org.junit.jupiter.api.BeforeEach;
+import jakarta.servlet.http.HttpServletRequest;
 import org.junit.jupiter.api.Test;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
@@ -24,6 +25,7 @@ class VideoStatsControllerTest {
     private VideoCommentRepository comments;
     private VideoService videos;
     private VideoStatsController stats;
+    private HttpServletRequest request;
 
     @BeforeEach
     void init() {
@@ -31,6 +33,8 @@ class VideoStatsControllerTest {
         comments = mock(VideoCommentRepository.class);
         videos = mock(VideoService.class);
         stats = new VideoStatsController(views, comments, videos);
+        request = mock(HttpServletRequest.class);
+        when(request.getRemoteAddr()).thenReturn("192.0.2.1");
     }
 
     @Test
@@ -46,11 +50,22 @@ class VideoStatsControllerTest {
     void recordsAViewOnExistingVideo() {
         when(videos.videoExists("7")).thenReturn(true);
         when(views.countByVideoId("7")).thenReturn(5L);
-        var response = stats.view("7");
+        var response = stats.view("7", request);
         assertEquals(200, response.getStatusCode().value());
         assertEquals(Map.of("views", 5L), response.getBody());
         verify(views).save(any(VideoView.class));
-        assertEquals(404, stats.view("missing").getStatusCode().value());
+        assertEquals(404, stats.view("missing", request).getStatusCode().value());
+    }
+
+    @Test
+    void repeatedViewFromSameClientIsCountedOnlyOnce() {
+        when(videos.videoExists("7")).thenReturn(true);
+        assertEquals(200, stats.view("7", request).getStatusCode().value());
+        assertEquals(200, stats.view("7", request).getStatusCode().value());
+        verify(views, times(1)).save(any(VideoView.class));
+        when(request.getRemoteAddr()).thenReturn("192.0.2.2");
+        assertEquals(200, stats.view("7", request).getStatusCode().value());
+        verify(views, times(2)).save(any(VideoView.class));
     }
 
     @Test
