@@ -57,6 +57,7 @@ class CommentsControllerTest {
     void repliesRemainAttachedToCorrectParentAndVideo() {
         VideoComment parent = new VideoComment("7", "creator@example.com", "Parent");
         when(comments.findById(12L)).thenReturn(Optional.of(parent));
+        when(comments.findByIdForUpdate(12L)).thenReturn(Optional.of(parent));
         when(auth.getName()).thenReturn("viewer@example.com");
         when(comments.save(any(VideoComment.class))).thenAnswer(invocation -> invocation.getArgument(0));
         var result = controller.reply("7", 12L, new CommentsController.ReplyInput(" Reply "), auth);
@@ -82,6 +83,7 @@ class CommentsControllerTest {
     void countsAndTogglesLikesForCorrectComment() {
         VideoComment parent = new VideoComment("7", "creator@example.com", "Parent");
         when(comments.findById(12L)).thenReturn(Optional.of(parent));
+        when(comments.findByIdForUpdate(12L)).thenReturn(Optional.of(parent));
         when(likes.countByCommentId(12L)).thenReturn(1L);
         when(likes.existsByCommentIdAndUsername(12L, "viewer@example.com")).thenReturn(false, true);
         when(auth.getName()).thenReturn("viewer@example.com");
