@@ -34,7 +34,7 @@ class CommentsControllerTest {
 
     @Test
     void authenticatedUserCreatesCommentForRealVideo() {
-        when(videos.getVideos()).thenReturn(List.of(Map.of("id", "7")));
+        when(videos.videoExists("7")).thenReturn(true);
         when(auth.getName()).thenReturn("creator@example.com");
         when(comments.save(any(VideoComment.class))).thenAnswer(invocation -> invocation.getArgument(0));
         var result = controller.create("7", new CommentsController.CommentInput(" Hello "), auth);
@@ -47,7 +47,7 @@ class CommentsControllerTest {
 
     @Test
     void nonexistentVideoCannotBeCommentedOn() {
-        when(videos.getVideos()).thenReturn(List.of());
+        when(videos.videoExists("404")).thenReturn(false);
         assertEquals(404, controller.create("404", new CommentsController.CommentInput("Hello"), auth)
                 .getStatusCode().value());
         verifyNoInteractions(comments);
