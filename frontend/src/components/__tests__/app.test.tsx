@@ -52,6 +52,14 @@ describe('ProTube navigation and authentication (US-01, US-02, US-05)', () => {
     expect(window.location.pathname).toBe('/');
   });
 
+  it('search keystrokes do not create browser history entries', () => {
+    render(<App />);
+    const initialHistoryLength = window.history.length;
+    fireEvent.change(screen.getByLabelText('Search videos'), { target: { value: 'minecraft' } });
+    fireEvent.change(screen.getByLabelText('Search videos'), { target: { value: 'minecraft tutorial' } });
+    expect(window.history.length).toBe(initialHistoryLength);
+  });
+
   it('displays a not-found page for an unknown video', () => {
     window.history.replaceState({}, '', '/watch/999999');
     render(<App />);
@@ -84,7 +92,9 @@ describe('ProTube navigation and authentication (US-01, US-02, US-05)', () => {
 
   it('rejects invalid login credentials with a user-facing error', async () => {
     window.history.replaceState({}, '', '/login');
-    jest.mocked(getCurrentUser).mockRejectedValue({ response: { status: 401 } });
+    jest.mocked(getCurrentUser).mockRejectedValue(Object.assign(new Error('Unauthorized'), {
+      isAxiosError: true, response: { status: 401, data: {} },
+    }));
     render(<App />);
     fireEvent.change(screen.getByLabelText('Email address'), {
       target: { value: 'nobody@example.com' },
@@ -93,6 +103,6 @@ describe('ProTube navigation and authentication (US-01, US-02, US-05)', () => {
       target: { value: 'bad-password' },
     });
     fireEvent.click(screen.getByRole('button', { name: 'Log in' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('Unable to authenticate');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Invalid email or password');
   });
 });
