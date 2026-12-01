@@ -150,7 +150,7 @@ function App() {
       </button>
       <div className="header-search"><span aria-hidden="true">⌕</span>
         <input className="search-field" type="search" value={query}
-          onChange={event => { setQuery(event.target.value); setSelected(null); navigate('/'); }}
+          onChange={event => { setQuery(event.target.value); setSelected(null); if (route !== '/') navigate('/'); }}
           placeholder="Search videos, creators..." aria-label="Search videos" />
       </div>
       <div className="header-actions">
