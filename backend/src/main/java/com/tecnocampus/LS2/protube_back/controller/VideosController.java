@@ -1,6 +1,7 @@
 package com.tecnocampus.LS2.protube_back.controller;
 
 import com.tecnocampus.LS2.protube_back.services.VideoService;
+import com.tecnocampus.LS2.protube_back.services.CreatorIdentityService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -30,6 +31,9 @@ public class VideosController {
 
     @Autowired
     VideoService videoService;
+
+    @Autowired
+    CreatorIdentityService identities;
 
     @PostMapping(value = "/upload", consumes = "multipart/form-data")
     public ResponseEntity<?> upload(@RequestPart("file") MultipartFile file,
@@ -87,20 +91,30 @@ public class VideosController {
         }
     }
 
+    /** Never serialize login emails into publicly accessible video responses. */
+    private List<java.util.Map<String, Object>> publicVideos(List<java.util.Map<String, Object>> source) {
+        return source.stream().map(video -> {
+            java.util.Map<String, Object> output = new java.util.HashMap<>(video);
+            if (video.get("channel") instanceof String email)
+                output.put("channel", identities.handleFor(email));
+            return output;
+        }).toList();
+    }
+
     @GetMapping("/mine")
     public ResponseEntity<List<java.util.Map<String, Object>>> myVideos(Authentication authentication) {
-        return ResponseEntity.ok(videoService.getVideosByOwner(authentication.getName()));
+        return ResponseEntity.ok(publicVideos(videoService.getVideosByOwner(authentication.getName())));
     }
 
     @GetMapping("/search")
     public ResponseEntity<List<java.util.Map<String, Object>>> searchVideos(
             @RequestParam(name = "q", defaultValue = "") String query) {
-        return ResponseEntity.ok(videoService.searchVideos(query));
+        return ResponseEntity.ok(publicVideos(videoService.searchVideos(query)));
     }
 
     @GetMapping("")
     public ResponseEntity<List<java.util.Map<String, Object>>> getVideos() {
-        return ResponseEntity.ok().body(videoService.getVideos());
+        return ResponseEntity.ok().body(publicVideos(videoService.getVideos()));
 
     }
 }
