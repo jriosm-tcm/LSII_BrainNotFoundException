@@ -2,64 +2,33 @@ import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useAllVideos } from '../useAllVideos';
 import { getEnv } from '../utils/Env';
-import './VideosPage.css';
-import '../styles/search-toolbar.css';
 import '../styles/video-catalog.css';
+import './VideosPage.css';
 
 const VideosPage = () => {
-  const [searchParams, setSearchParams] = useSearchParams();
+  const [searchParams] = useSearchParams();
 
   const query = searchParams.get('q') ?? '';
   const currentSearch = searchParams.toString();
 
   const { loading, message, value } = useAllVideos(query);
+
   const [brokenThumbnails, setBrokenThumbnails] = useState<number[]>([]);
 
-  const handleQueryChange = (nextQuery: string) => {
-    const nextParams = new URLSearchParams(searchParams);
-
-    if (nextQuery) {
-      nextParams.set('q', nextQuery);
-    } else {
-      nextParams.delete('q');
-    }
-
-    setSearchParams(nextParams, { replace: true });
-  };
   useEffect(() => {
-    document.title = 'ProTube - Videos';
+    document.title = 'ProTube - Vídeos';
   }, []);
 
   return (
-    <div className="videos-page">
-      <div className="discover-heading">
-        <span className="eyebrow">PROTUBE DISCOVER</span>
+    <main className="videos-page">
+      {loading === 'success' && (
+        <p className="catalog-summary">
+          {value.length} {value.length === 1 ? 'vídeo' : 'vídeos'}
+        </p>
+      )}
 
-        <h1>
-          Explora vídeos<span className="heading-dot"></span>
-        </h1>
+      {(loading === 'loading' || loading === 'idle') && <p role="status">Cargando vídeos…</p>}
 
-        <p>Descubre lo que comparten los creadores</p>
-      </div>
-      <div className="search-toolbar">
-        <img src="/protube-logo-removebg-preview.png" alt="ProTube" className="search-logo" />
-        <input
-          className="search-field"
-          type="search"
-          value={query}
-          onChange={(event) => handleQueryChange(event.target.value)}
-          placeholder="Buscar por título, descripción o autor..."
-          aria-label="Buscar vídeos"
-        />
-
-        {loading === 'success' && (
-          <p>
-            {value.length} {value.length === 1 ? 'vídeo' : 'vídeos'}
-          </p>
-        )}
-      </div>
-
-      {loading === 'loading' && <p role="status">Cargando vídeos…</p>}
       {loading === 'error' && <p role="alert">{message}</p>}
 
       {loading === 'success' && value.length === 0 && (
@@ -95,6 +64,7 @@ const VideosPage = () => {
                 ▶
               </div>
             )}
+
             <p className="video-title">{video.title}</p>
 
             <p className="small mb-0">
@@ -103,7 +73,7 @@ const VideosPage = () => {
           </Link>
         ))}
       </div>
-    </div>
+    </main>
   );
 };
 

@@ -1,30 +1,12 @@
 .videos-page {
     max-width: 1500px;
     margin: 0 auto;
-    padding: 36px clamp(16px, 4vw, 60px) 70px;
+    padding: 28px clamp(16px, 4vw, 60px) 70px;
 }
 
-.discover-heading {
-    margin-bottom: 32px;
-}
-
-.discover-heading .eyebrow {
-    color: var(--pt-accent);
-    font-size: 11px;
-    font-weight: 800;
-    letter-spacing: 2px;
-}
-
-.discover-heading h1 {
-    margin: 10px 0;
-}
-
-.discover-heading .heading-dot {
-    color: var(--pt-accent);
-}
-
-.discover-heading p {
-    margin: 0;
+.videos-page .catalog-summary {
+    margin: 0 0 20px;
     color: var(--pt-muted);
-    font-size: 14px;
+    font-size: 12px;
+    text-align: right;
 }
