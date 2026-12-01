@@ -10,10 +10,16 @@ import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
 import type { AuthSession } from './api/auth';
 import { getProfile } from './api/profile';
+import axios from 'axios';
+import { persistSession, restoreSession } from './utils/authStorage';
 
 function App() {
-  const [session, setSession] = useState<AuthSession | null>(null);
+  const [session, setSession] = useState<AuthSession | null>(restoreSession);
   const [headerAvatar, setHeaderAvatar] = useState<string | null>(null);
+
+  useEffect(() => {
+    persistSession(session);
+  }, [session]);
 
   useEffect(() => {
     if (!session) {
@@ -53,10 +59,23 @@ function App() {
         if (!controller.signal.aborted) {
           setHeaderAvatar((current) => current ?? profile.avatarUrl);
         }
-      } catch {
-        if (!controller.signal.aborted) {
-          setHeaderAvatar((current) => current ?? '');
+      } catch (error) {
+        if (controller.signal.aborted) {
+          return;
         }
+
+        if (
+          axios.isAxiosError(error) &&
+          (
+            error.response?.status === 401 ||
+            error.response?.status === 404
+          )
+        ) {
+          setSession(null);
+          return;
+        }
+
+        setHeaderAvatar((current) => current ?? '');
       }
     }
 
