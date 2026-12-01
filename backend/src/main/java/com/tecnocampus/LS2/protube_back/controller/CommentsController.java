@@ -50,7 +50,7 @@ public class CommentsController {
     @PostMapping("/{commentId}/likes")
     @Transactional
     public ResponseEntity<?> toggleLike(@PathVariable String videoId,@PathVariable Long commentId,Authentication authentication) {
-        var comment=comments.findById(commentId);
+        var comment=comments.findByIdForUpdate(commentId);
         if(comment.isEmpty() || !comment.get().getVideoId().equals(videoId))
             return ResponseEntity.notFound().build();
         String user=authentication.getName();
