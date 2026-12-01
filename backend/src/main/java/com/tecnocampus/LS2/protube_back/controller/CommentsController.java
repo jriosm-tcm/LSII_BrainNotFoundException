@@ -6,6 +6,7 @@ import com.tecnocampus.LS2.protube_back.comments.CommentLike;
 import com.tecnocampus.LS2.protube_back.comments.CommentLikeRepository;
 import org.springframework.transaction.annotation.Transactional;
 import com.tecnocampus.LS2.protube_back.services.VideoService;
+import com.tecnocampus.LS2.protube_back.services.CreatorIdentityService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
@@ -22,8 +23,19 @@ public class CommentsController {
     private final VideoCommentRepository comments;
     private final VideoService videos;
     private final CommentLikeRepository likes;
-    public CommentsController(VideoCommentRepository comments, VideoService videos, CommentLikeRepository likes) {
+    private final CreatorIdentityService identities;
+    public CommentsController(VideoCommentRepository comments, VideoService videos,
+                              CommentLikeRepository likes, CreatorIdentityService identities) {
         this.comments = comments; this.videos = videos; this.likes = likes;
+        this.identities = identities;
+    }
+
+    public record PublicComment(Long id, String author, String content,
+                                java.time.Instant createdAt, Long parentId) {}
+
+    private PublicComment published(VideoComment comment) {
+        return new PublicComment(comment.getId(), identities.handleFor(comment.getAuthor()),
+                comment.getContent(), comment.getCreatedAt(), comment.getParentId());
     }
     public record CommentInput(@NotBlank @Size(max = 2000) String content) {}
     public record ReplyInput(@NotBlank @Size(max=2000) String content) {}
@@ -36,8 +48,8 @@ public class CommentsController {
         // Keep discussions to one reply level to avoid unbounded nesting.
         if (parent.get().getParentId() != null)
             return ResponseEntity.badRequest().body(Map.of("error", "Replies cannot have nested replies"));
-        return ResponseEntity.status(201).body(comments.save(new VideoComment(videoId,
-                authentication.getName(), input.content().trim(), commentId)));
+        return ResponseEntity.status(201).body(published(comments.save(new VideoComment(videoId,
+                authentication.getName(), input.content().trim(), commentId))));
     }
 
     @GetMapping("/likes")
@@ -75,15 +87,15 @@ public class CommentsController {
     }
 
     @GetMapping
-    public List<VideoComment> list(@PathVariable String videoId) {
-        return comments.findByVideoIdOrderByCreatedAtAsc(videoId);
+    public List<PublicComment> list(@PathVariable String videoId) {
+        return comments.findByVideoIdOrderByCreatedAtAsc(videoId).stream().map(this::published).toList();
     }
     @PostMapping
     public ResponseEntity<?> create(@PathVariable String videoId, @Valid @RequestBody CommentInput input,
                                     Authentication authentication) {
         if (!videos.videoExists(videoId))
             return ResponseEntity.notFound().build();
-        return ResponseEntity.status(201).body(comments.save(new VideoComment(videoId,
-                authentication.getName(), input.content().trim())));
+        return ResponseEntity.status(201).body(published(comments.save(new VideoComment(videoId,
+                authentication.getName(), input.content().trim()))));
     }
 }
