@@ -1,11 +1,11 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { VideoExtras } from '../VideoExtras';
-import { getComments, postComment, postReply, getLikes, toggleLike } from '../../api/comments';
+import { getComments, postComment, postReply, getAllLikes, toggleLike } from '../../api/comments';
 import { getVideoStats, editVideo } from '../../api/videos';
 
 jest.mock('../../api/comments', () => ({
   getComments: jest.fn(), postComment: jest.fn(), postReply: jest.fn(),
-  getLikes: jest.fn(), toggleLike: jest.fn(),
+  getAllLikes: jest.fn(), toggleLike: jest.fn(),
 }));
 jest.mock('../../api/videos', () => ({
   getVideoStats: jest.fn(), editVideo: jest.fn(),
@@ -31,7 +31,7 @@ describe('comments and video details (US-07, US-09, US-10)', () => {
     jest.resetAllMocks();
     jest.mocked(getComments).mockResolvedValue({ data: [parent, child] } as never);
     jest.mocked(getVideoStats).mockResolvedValue({ data: { views: 10, comments: 2 } } as never);
-    jest.mocked(getLikes).mockResolvedValue({ data: { likes: 0 } } as never);
+    jest.mocked(getAllLikes).mockResolvedValue({ data: { 1: 0, 2: 0 } } as never);
     jest.mocked(postReply).mockResolvedValue({
       data: { ...child, id: 3, content: 'New reply', parentId: 1 },
     } as never);
