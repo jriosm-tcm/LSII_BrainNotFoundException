@@ -26,6 +26,13 @@ test('MVP: register, upload, watch, search, comment, reply, and owner restrictio
   await expect(page).toHaveURL(/\/$/);
   await expect(page.getByText('My account')).toBeVisible();
 
+  const creatorMe = await request.get('/api/auth/me', {
+    headers: { Authorization: authorization(owner) },
+  });
+  expect(creatorMe.ok()).toBeTruthy();
+  const creatorHandle = (await creatorMe.json() as { publicName: string }).publicName;
+  expect(creatorHandle).toMatch(/^creator-\\d+$/);
+
   const duplicate = await request.post('/api/auth/register', {
     data: { email: owner, password },
   });
@@ -84,7 +91,7 @@ test('MVP: register, upload, watch, search, comment, reply, and owner restrictio
   await expect(page.getByText(comment)).toBeVisible();
   await page.getByRole('button', { name: 'Reply', exact: true }).first().click();
   const reply = 'Automatic reply ' + Date.now().toString(36);
-  await page.getByLabel('Reply to ' + owner).fill(reply);
+  await page.getByLabel('Reply to ' + creatorHandle).fill(reply);
   await page.getByRole('button', { name: 'Post reply' }).click();
   await expect(page.getByText(reply)).toBeVisible();
 
