@@ -155,6 +155,13 @@ public class VideoService {
         return metadata;
     }
 
+    /** Checks metadata and corresponding MP4 without loading the complete catalog. */
+    public boolean videoExists(String id) {
+        return id != null && id.matches("[0-9]+")
+                && videos.existsById(id)
+                && Files.isRegularFile(store.resolve(id + ".mp4"));
+    }
+
     public void verifyOwner(String id, String owner) throws IOException {
         ownedVideo(id, owner);
     }
