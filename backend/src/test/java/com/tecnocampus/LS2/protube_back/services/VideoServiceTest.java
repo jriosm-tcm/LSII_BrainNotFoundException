@@ -131,6 +131,70 @@ class VideoServiceTest {
     }
 
     @Test
+    void uploadsValidMp4AndPersistsTagsAndCategory() throws IOException {
+        byte[] mp4 = new byte[] { 0, 0, 0, 20, 'f', 't', 'y', 'p', 'i', 's', 'o', 'm' };
+        MockMultipartFile file = new MockMultipartFile("file", "tutorial.mp4", "video/mp4", mp4);
+        var response = service.uploadVideo(file, "My Tutorial", "A guide", "creator@example.com",
+                List.of("java", "spring"), "Education");
+        String id = (String) response.get("id");
+        assertTrue(Files.isRegularFile(store.resolve(id + ".mp4")));
+        assertEquals(1, database.size());
+        assertEquals("Education", service.getVideos().get(0).get("category"));
+        assertEquals(List.of("java", "spring"), service.getVideos().get(0).get("tags"));
+        assertEquals("creator@example.com", service.getVideos().get(0).get("channel"));
+    }
+
+    @Test
+    void rejectsUnsupportedUploadWithoutPublishingAnything() throws IOException {
+        MockMultipartFile invalid = new MockMultipartFile("file", "bad.mp4", "video/mp4", new byte[12]);
+        assertThrows(IllegalArgumentException.class,
+                () -> service.uploadVideo(invalid, "Title", "Description", "creator@example.com"));
+        assertTrue(database.isEmpty());
+        assertEquals(List.of(), service.getVideos());
+    }
+
+    @Test
+    void rejectsEmptyTitleAndInvalidVideoMetadata() throws IOException {
+        byte[] mp4 = new byte[] { 0, 0, 0, 20, 'f', 't', 'y', 'p', 'i', 's', 'o', 'm' };
+        MockMultipartFile file = new MockMultipartFile("file", "example.mp4", "video/mp4", mp4);
+        assertThrows(IllegalArgumentException.class,
+                () -> service.uploadVideo(file, " ", "Description", "creator@example.com"));
+        assertThrows(IllegalArgumentException.class,
+                () -> service.uploadVideo(file, "Title", "Description", "creator@example.com",
+                        List.of("tag"), "x".repeat(51)));
+    }
+
+    @Test
+    void preservesTagsWhenLegacyClientEditsOnlyTitleAndDescription() throws IOException {
+        legacy("10", "Old title", "creator@example.com");
+        service.importLegacyMetadata();
+        service.updateMetadata("10", "creator@example.com", "Updated", "Changed",
+                List.of("software"), "Technology");
+        service.updateMetadata("10", "creator@example.com", "Second update", "New text");
+        var updated = service.getVideos().get(0);
+        assertEquals("Second update", updated.get("title"));
+        assertEquals(List.of("software"), updated.get("tags"));
+        assertEquals("Technology", updated.get("category"));
+    }
+
+    @Test
+    void rejectsEditingVideosThatDoNotExist() {
+        assertThrows(java.io.FileNotFoundException.class,
+                () -> service.updateMetadata("99999", "creator@example.com",
+                        "Title", "Description"));
+    }
+
+    @Test
+    void prioritizesExactTitlesInSearchResults() throws IOException {
+        legacy("31", "java", "creator@example.com");
+        legacy("32", "java tutorial", "creator@example.com");
+        service.importLegacyMetadata();
+        assertEquals(List.of("java", "java tutorial"),
+                service.searchVideos("java").stream().map(video -> video.get("title")).toList());
+        assertEquals(List.of(), service.searchVideos("does-not-exist"));
+    }
+
+    @Test
     void emptyDatabaseReturnsNoVideos() {
         assertEquals(List.of(), service.getVideos());
     }
