@@ -22,7 +22,7 @@ public class MvcConfig implements WebMvcConfigurer {
         registry
            .addResourceHandler("/media/**")
            .addResourceLocations(
-                   String.format("file:%s", env.getProperty("pro_tube.store.dir")));
+                   java.nio.file.Path.of(env.getRequiredProperty("pro_tube.store.dir")).toAbsolutePath().normalize().toUri().toString());
 
         registry.addResourceHandler("/**")
            .addResourceLocations("classpath:/static/", "classpath:/public/",
@@ -31,11 +31,4 @@ public class MvcConfig implements WebMvcConfigurer {
            .setCachePeriod(3600);
     }
 
-    @Override
-    public void addCorsMappings(CorsRegistry registry) {
-        registry.addMapping("/api/**")
-                .allowedOriginPatterns("*");
-        registry.addMapping("/auth/**")
-                .allowedOriginPatterns("*");
-    }
 }

@@ -1,31 +1,38 @@
 import { useEffect, useState } from 'react';
 import axios, { AxiosError } from 'axios';
-import { getEnv } from './utils/Env';
+import { getVideos } from './api/videos';
+import type { Video } from './types';
+
+export type { Video } from './types';
 
 type LoadingState = 'loading' | 'success' | 'error' | 'idle';
 
-const ALL_VIDEOS_URL = `${getEnv().API_BASE_URL}/videos`;
-export function useAllVideos() {
-  const [value, setValue] = useState<string[]>([]);
+export function useAllVideos(query: string = '') {
+  const [value, setValue] = useState<Video[]>([]);
   const [message, setMessage] = useState<string>('Loading...');
   const [loading, setLoading] = useState<LoadingState>('idle');
 
   useEffect(() => {
-    const getVideos = async () => {
+    const controller = new AbortController();
+    const timeout = window.setTimeout(async () => {
       try {
         setLoading('loading');
-        const response = await axios.get<string[]>(ALL_VIDEOS_URL);
-        if (response.status === 200) {
-          setValue(response.data);
-        }
+        const term = query.trim();
+        const response = await getVideos(term, controller.signal);
+        setValue(response.data);
         setLoading('success');
       } catch (error: unknown) {
+        if (axios.isCancel(error)) return;
         setLoading('error');
         setMessage('Error fetching videos: ' + (error as AxiosError).message);
       }
+    }, query.trim() ? 250 : 0);
+
+    return () => {
+      window.clearTimeout(timeout);
+      controller.abort();
     };
-    getVideos().then();
-  }, []);
+  }, [query]);
 
   return { value, message, loading };
 }

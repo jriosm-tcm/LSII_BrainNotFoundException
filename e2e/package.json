@@ -1,0 +1,11 @@
+{
+  "name": "protube-e2e",
+  "private": true,
+  "scripts": {
+    "test": "node scripts/create-fixture.mjs && playwright test",
+    "test:ci": "node scripts/create-fixture.mjs && playwright test --reporter=list"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.55.1"
+  }
+}
