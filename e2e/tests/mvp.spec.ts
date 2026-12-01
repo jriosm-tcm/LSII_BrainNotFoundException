@@ -31,7 +31,7 @@ test('MVP: register, upload, watch, search, comment, reply, and owner restrictio
   });
   expect(creatorMe.ok()).toBeTruthy();
   const creatorHandle = (await creatorMe.json() as { publicName: string }).publicName;
-  expect(creatorHandle).toMatch(/^creator-\\d+$/);
+  expect(creatorHandle).toMatch(/^creator-\d+$/);
 
   const duplicate = await request.post('/api/auth/register', {
     data: { email: owner, password },
