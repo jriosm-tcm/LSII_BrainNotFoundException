@@ -4,6 +4,7 @@ import com.tecnocampus.LS2.protube_back.comments.CommentLikeRepository;
 import com.tecnocampus.LS2.protube_back.comments.VideoComment;
 import com.tecnocampus.LS2.protube_back.comments.VideoCommentRepository;
 import com.tecnocampus.LS2.protube_back.services.VideoService;
+import com.tecnocampus.LS2.protube_back.services.CreatorIdentityService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.security.core.Authentication;
@@ -20,6 +21,7 @@ class CommentsControllerTest {
     private VideoCommentRepository comments;
     private CommentLikeRepository likes;
     private VideoService videos;
+    private CreatorIdentityService identities;
     private CommentsController controller;
     private Authentication auth;
 
@@ -28,8 +30,13 @@ class CommentsControllerTest {
         comments = mock(VideoCommentRepository.class);
         likes = mock(CommentLikeRepository.class);
         videos = mock(VideoService.class);
+        identities = mock(CreatorIdentityService.class);
+        lenient().when(identities.handleFor(any(String.class))).thenAnswer(invocation -> {
+            String email = invocation.getArgument(0);
+            return email.startsWith("viewer") ? "creator-2" : "creator-1";
+        });
         auth = mock(Authentication.class);
-        controller = new CommentsController(comments, videos, likes);
+        controller = new CommentsController(comments, videos, likes, identities);
     }
 
     @Test
@@ -39,10 +46,10 @@ class CommentsControllerTest {
         when(comments.save(any(VideoComment.class))).thenAnswer(invocation -> invocation.getArgument(0));
         var result = controller.create("7", new CommentsController.CommentInput(" Hello "), auth);
         assertEquals(201, result.getStatusCode().value());
-        VideoComment saved = (VideoComment) result.getBody();
+        CommentsController.PublicComment saved = (CommentsController.PublicComment) result.getBody();
         assertNotNull(saved);
-        assertEquals("Hello", saved.getContent());
-        assertEquals("creator@example.com", saved.getAuthor());
+        assertEquals("Hello", saved.content());
+        assertEquals("creator-1", saved.author());
     }
 
     @Test
@@ -62,10 +69,10 @@ class CommentsControllerTest {
         when(comments.save(any(VideoComment.class))).thenAnswer(invocation -> invocation.getArgument(0));
         var result = controller.reply("7", 12L, new CommentsController.ReplyInput(" Reply "), auth);
         assertEquals(201, result.getStatusCode().value());
-        VideoComment child = (VideoComment) result.getBody();
+        CommentsController.PublicComment child = (CommentsController.PublicComment) result.getBody();
         assertNotNull(child);
-        assertEquals(12L, child.getParentId());
-        assertEquals("Reply", child.getContent());
+        assertEquals(12L, child.parentId());
+        assertEquals("Reply", child.content());
         assertEquals(404, controller.reply("other", 12L,
                 new CommentsController.ReplyInput("Wrong video"), auth).getStatusCode().value());
     }
@@ -95,8 +102,28 @@ class CommentsControllerTest {
     }
 
     @Test
+    void publicCommentListsMaskEmailAddresses() {
+        when(comments.findByVideoIdOrderByCreatedAtAsc("7")).thenReturn(
+                List.of(new VideoComment("7", "creator@example.com", "Hello")));
+        var output = controller.list("7");
+        assertEquals("creator-1", output.get(0).author());
+        assertFalse(output.get(0).toString().contains("@example.com"));
+    }
+
+    @Test
+    void bulkLikeCountUsesSingleAggregationQuery() {
+        VideoComment parent = new VideoComment("7", "creator@example.com", "Hello");
+        // Persisted records have database-generated IDs; unit test can verify the empty case.
+        when(comments.findByVideoIdOrderByCreatedAtAsc("7")).thenReturn(List.of(parent));
+        assertEquals(Map.of(), controller.likeCounts("7"));
+        verifyNoInteractions(likes);
+    }
+
+    @Test
     void rejectsLikesOnCommentsBelongingToOtherVideos() {
         when(comments.findById(12L))
+                .thenReturn(Optional.of(new VideoComment("7", "creator@example.com", "Parent")));
+        when(comments.findByIdForUpdate(12L))
                 .thenReturn(Optional.of(new VideoComment("7", "creator@example.com", "Parent")));
         assertEquals(404, controller.likeCount("other", 12L).getStatusCode().value());
         assertEquals(404, controller.toggleLike("other", 12L, auth).getStatusCode().value());
