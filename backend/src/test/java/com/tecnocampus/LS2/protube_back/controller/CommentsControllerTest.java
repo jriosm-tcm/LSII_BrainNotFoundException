@@ -1,0 +1,94 @@
+package com.tecnocampus.LS2.protube_back.controller;
+
+import com.tecnocampus.LS2.protube_back.comments.CommentLikeRepository;
+import com.tecnocampus.LS2.protube_back.comments.VideoComment;
+import com.tecnocampus.LS2.protube_back.comments.VideoCommentRepository;
+import com.tecnocampus.LS2.protube_back.services.VideoService;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.security.core.Authentication;
+
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
+
+class CommentsControllerTest {
+    private VideoCommentRepository comments;
+    private CommentLikeRepository likes;
+    private VideoService videos;
+    private CommentsController controller;
+    private Authentication auth;
+
+    @BeforeEach
+    void init() {
+        comments = mock(VideoCommentRepository.class);
+        likes = mock(CommentLikeRepository.class);
+        videos = mock(VideoService.class);
+        auth = mock(Authentication.class);
+        controller = new CommentsController(comments, videos, likes);
+    }
+
+    @Test
+    void authenticatedUserCreatesCommentForRealVideo() {
+        when(videos.getVideos()).thenReturn(List.of(Map.of("id", "7")));
+        when(auth.getName()).thenReturn("creator@example.com");
+        when(comments.save(any(VideoComment.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        var result = controller.create("7", new CommentsController.CommentInput(" Hello "), auth);
+        assertEquals(201, result.getStatusCode().value());
+        VideoComment saved = (VideoComment) result.getBody();
+        assertNotNull(saved);
+        assertEquals("Hello", saved.getContent());
+        assertEquals("creator@example.com", saved.getAuthor());
+    }
+
+    @Test
+    void nonexistentVideoCannotBeCommentedOn() {
+        when(videos.getVideos()).thenReturn(List.of());
+        assertEquals(404, controller.create("404", new CommentsController.CommentInput("Hello"), auth)
+                .getStatusCode().value());
+        verifyNoInteractions(comments);
+    }
+
+    @Test
+    void repliesRemainAttachedToCorrectParentAndVideo() {
+        VideoComment parent = new VideoComment("7", "creator@example.com", "Parent");
+        when(comments.findById(12L)).thenReturn(Optional.of(parent));
+        when(auth.getName()).thenReturn("viewer@example.com");
+        when(comments.save(any(VideoComment.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        var result = controller.reply("7", 12L, new CommentsController.ReplyInput(" Reply "), auth);
+        assertEquals(201, result.getStatusCode().value());
+        VideoComment child = (VideoComment) result.getBody();
+        assertNotNull(child);
+        assertEquals(12L, child.getParentId());
+        assertEquals("Reply", child.getContent());
+        assertEquals(404, controller.reply("other", 12L,
+                new CommentsController.ReplyInput("Wrong video"), auth).getStatusCode().value());
+    }
+
+    @Test
+    void countsAndTogglesLikesForCorrectComment() {
+        VideoComment parent = new VideoComment("7", "creator@example.com", "Parent");
+        when(comments.findById(12L)).thenReturn(Optional.of(parent));
+        when(likes.countByCommentId(12L)).thenReturn(1L);
+        when(likes.existsByCommentIdAndUsername(12L, "viewer@example.com")).thenReturn(false, true);
+        when(auth.getName()).thenReturn("viewer@example.com");
+        assertEquals(200, controller.likeCount("7", 12L).getStatusCode().value());
+        var result = controller.toggleLike("7", 12L, auth);
+        assertEquals(200, result.getStatusCode().value());
+        assertEquals(Map.of("likes", 1L, "liked", true), result.getBody());
+        verify(likes).save(any());
+    }
+
+    @Test
+    void rejectsLikesOnCommentsBelongingToOtherVideos() {
+        when(comments.findById(12L))
+                .thenReturn(Optional.of(new VideoComment("7", "creator@example.com", "Parent")));
+        assertEquals(404, controller.likeCount("other", 12L).getStatusCode().value());
+        assertEquals(404, controller.toggleLike("other", 12L, auth).getStatusCode().value());
+        verifyNoInteractions(likes);
+    }
+}
