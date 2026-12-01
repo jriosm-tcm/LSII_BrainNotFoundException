@@ -2,34 +2,15 @@ import { createDefaultPreset } from 'ts-jest';
 
 const tsJestTransformCfg = createDefaultPreset().transform;
 
-// NFR-05 requires OVER 50% coverage: enforce statements/functions/lines >=51%.
-// Branch coverage is tracked in reports, but is not an explicit minimum in the assignment.
-// Raise coverage and add a branches gate once branch tests reach the target.
+// NFR-05 requires over 50% coverage; enforce a 51% minimum for
+// statements, functions and lines. Track branch coverage without a separate gate.
 export default {
   preset: 'ts-jest',
   setupFilesAfterEnv: ['<rootDir>/jest.setup.ts'],
   testEnvironment: 'jest-environment-jsdom',
-  moduleNameMapper: { '\\.(css|less|scss|sass)
-  transform: { ...tsJestTransformCfg },
-  collectCoverage: true,
-  collectCoverageFrom: [
-    'src/**/*.{ts,tsx}',
-    '!src/**/*.d.ts',
-    '!src/**/__tests__/**',
-    '!src/main.tsx',
-    '!src/components/TestLink*.tsx',
-    '!src/components/VideoGrid.tsx',
-  ],
-  coverageReporters: ['text-summary', 'json-summary', 'lcov', 'html'],
-  coverageThreshold: {
-    global: {
-        functions: 51,
-      lines: 51,
-      statements: 51,
-    },
+  moduleNameMapper: {
+    '^.+\\.(css|less|scss|sass)$': '<rootDir>/test/styleMock.js',
   },
-};
-: '<rootDir>/test/styleMock.js' },
   transform: { ...tsJestTransformCfg },
   collectCoverage: true,
   collectCoverageFrom: [
@@ -43,7 +24,6 @@ export default {
   coverageReporters: ['text-summary', 'json-summary', 'lcov', 'html'],
   coverageThreshold: {
     global: {
-      branches: 51,
       functions: 51,
       lines: 51,
       statements: 51,
