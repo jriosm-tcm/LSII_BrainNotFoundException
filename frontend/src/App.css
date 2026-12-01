@@ -18,6 +18,11 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .header-actions{margin-left:auto;display:flex;align-items:center;gap:12px;white-space:nowrap}
 .account-toggle{border:1px solid #363639;background:#222225;color:#f7f7f7;border-radius:9px;padding:11px 15px;font-size:13px;font-weight:700}
 .account-toggle:hover{border-color:#53fc18}
+.header-logout{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:10px 15px;border:1px solid #363639;border-radius:9px;background:#1a1a1d;color:#c5c5ca;font-size:13px;font-weight:700;line-height:1;transition:background .16s ease,color .16s ease,border-color .16s ease}
+.header-logout:hover{background:#302224;border-color:#a44c50;color:#fff}
+.header-logout:active{background:#40292b}
+@media(max-width:650px){.header-actions{gap:7px}.header-logout{padding:9px 10px;min-height:36px;font-size:11px}}
+
 .user-chip,.creator-avatar{display:grid;place-items:center;flex-shrink:0;border-radius:50%;background:#35462d;color:#a5ff7c;font-weight:800}
 .user-chip{width:36px;height:36px}
 .app-layout{display:grid;grid-template-columns:242px minmax(0,1fr);min-height:calc(100vh - 76px)}
