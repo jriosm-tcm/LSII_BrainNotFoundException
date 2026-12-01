@@ -17,6 +17,8 @@ export function CreatorStudio({ auth }: { auth: Auth }) {
   const [message, setMessage] = useState('');
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
+  const [tags, setTags] = useState('');
+  const [category, setCategory] = useState('Other');
   const [thumbnail, setThumbnail] = useState<File | null>(null);
   const [thumbnailVersion, setThumbnailVersion] = useState(0);
 
@@ -43,6 +45,8 @@ export function CreatorStudio({ auth }: { auth: Auth }) {
     }
     setTitle(selected.title);
     setDescription(selected.description);
+    setTags((selected.tags ?? []).join(', '));
+    setCategory(selected.category || 'Other');
     setThumbnail(null);
     setMessage('');
     let active = true;
@@ -59,7 +63,13 @@ export function CreatorStudio({ auth }: { auth: Auth }) {
     setBusy(true);
     setMessage('');
     try {
-      await editVideo(selected.id, title.trim(), description, auth.header);
+      const tagList = tags.split(',').map(tag => tag.trim()).filter(Boolean);
+      if (tagList.length > 10 || tagList.some(tag => tag.length > 30)) {
+        setMessage('Add up to 10 tags, each with a maximum of 30 characters.');
+        setBusy(false);
+        return;
+      }
+      await editVideo(selected.id, title.trim(), description, auth.header, tagList, category);
       if (thumbnail) await uploadVideoThumbnail(selected.id, thumbnail, auth.header);
       const response = await getMyVideos(auth.header);
       setVideos(response.data);
@@ -133,6 +143,15 @@ export function CreatorStudio({ auth }: { auth: Auth }) {
             <input id="studio-title" required maxLength={200} value={title} onChange={event => setTitle(event.target.value)} />
             <label htmlFor="studio-description">Description</label>
             <textarea id="studio-description" maxLength={5000} value={description} onChange={event => setDescription(event.target.value)} />
+            <label htmlFor="studio-category">Category</label>
+            <select id="studio-category" value={category} onChange={event => setCategory(event.target.value)}>
+              {['Other', 'Gaming', 'Music', 'Education', 'Technology', 'Entertainment', 'Sports', 'News', 'Lifestyle', 'Science'].map(option =>
+                <option key={option} value={option}>{option}</option>)}
+            </select>
+            <label htmlFor="studio-tags">Tags (comma-separated, maximum 10)</label>
+            <input id="studio-tags" value={tags} onChange={event => setTags(event.target.value)}
+              placeholder="tutorial, gaming, guide" aria-describedby="studio-tags-help" />
+            <small id="studio-tags-help" className="studio-note">Maximum 30 characters per tag. Tags help people find your video.</small>
             <label htmlFor="studio-thumbnail">Thumbnail · WebP, max 2 MB</label>
             <div className="studio-thumbnail-row">
               {selected.thumbnailUrl && <img src={mediaUrl(selected.thumbnailUrl) + (thumbnailVersion ? '?v=' + thumbnailVersion : '')} alt="Current video thumbnail" />}
