@@ -50,10 +50,61 @@ public class VideoService {
         if (title.equals(term)) return 4;
         if (title.startsWith(term)) return 3;
         if (title.contains(term)) return 2;
-        return description.contains(term) || channel.contains(term) ? 1 : 0;
+        String category = String.valueOf(video.get("category")).toLowerCase(Locale.ROOT);
+        String tags = String.valueOf(video.get("tags")).toLowerCase(Locale.ROOT);
+        return description.contains(term) || channel.contains(term)
+                || category.contains(term) || tags.contains(term) ? 1 : 0;
+    }
+
+    private static final int MAX_TAGS = 10;
+    private static final int MAX_TAG_LENGTH = 30;
+    private static final int MAX_CATEGORY_LENGTH = 50;
+
+    private List<String> normalizeTags(List<String> tags) {
+        if (tags == null) return List.of();
+        if (tags.size() > MAX_TAGS) throw new IllegalArgumentException("Maximum 10 tags");
+        List<String> result = new ArrayList<>();
+        for (String tag : tags) {
+            if (tag == null || tag.isBlank()) throw new IllegalArgumentException("Tags must not be blank");
+            String cleaned = tag.trim();
+            if (cleaned.length() > MAX_TAG_LENGTH)
+                throw new IllegalArgumentException("Each tag must be 30 characters or less");
+            if (result.stream().noneMatch(value -> value.equalsIgnoreCase(cleaned))) result.add(cleaned);
+        }
+        return result;
+    }
+
+    private String normalizeCategory(String category) {
+        if (category == null || category.isBlank()) return "Other";
+        String cleaned = category.trim();
+        if (cleaned.length() > MAX_CATEGORY_LENGTH)
+            throw new IllegalArgumentException("Category must be 50 characters or less");
+        return cleaned;
+    }
+
+    private List<String> readTags(JsonNode info) {
+        JsonNode tags = info.path("meta").path("tags");
+        if (!tags.isArray()) tags = info.path("tags");
+        if (!tags.isArray()) return List.of();
+        List<String> result = new ArrayList<>();
+        tags.forEach(node -> { if (node.isTextual()) result.add(node.asText()); });
+        return result;
+    }
+
+    private String readCategory(JsonNode info) {
+        JsonNode category = info.path("meta").path("category");
+        if (!category.isTextual()) category = info.path("category");
+        return category.isTextual() && !category.asText().isBlank() ? category.asText() : "Other";
     }
 
     public Map<String, Object> uploadVideo(MultipartFile file, String title, String description, String owner) throws IOException {
+        return uploadVideo(file, title, description, owner, List.of(), "Other");
+    }
+
+    public Map<String, Object> uploadVideo(MultipartFile file, String title, String description,
+                                           String owner, List<String> tags, String category) throws IOException {
+        List<String> cleanTags = normalizeTags(tags);
+        String cleanCategory = normalizeCategory(category);
         if (file == null || file.isEmpty() || file.getSize() > 100L * 1024 * 1024)
             throw new IllegalArgumentException("Choose an MP4 file smaller than 100 MB");
         if (title == null || title.isBlank() || title.length() > 200)
@@ -82,7 +133,14 @@ public class VideoService {
             var info = mapper.createObjectNode();
             info.put("title", title.trim());
             info.put("user", owner);
-            info.putObject("meta").put("description", description == null ? "" : description.trim());
+            var meta = info.putObject("meta");
+            meta.put("description", description == null ? "" : description.trim());
+        List<String> savedTags = cleanTags == null ? readTags(info) : cleanTags;
+        String savedCategory = cleanCategory == null ? readCategory(info) : cleanCategory;
+        meta.put("category", savedCategory);
+        meta.putPOJO("tags", savedTags);
+            meta.put("category", cleanCategory);
+            meta.putPOJO("tags", cleanTags);
             Files.move(temp, videoPath, StandardCopyOption.ATOMIC_MOVE);
             try {
                 mapper.writeValue(metadata.toFile(), info);
@@ -97,6 +155,13 @@ public class VideoService {
     }
 
     public Map<String, Object> updateMetadata(String id, String owner, String title, String description) throws IOException {
+        return updateMetadata(id, owner, title, description, null, null);
+    }
+
+    public Map<String, Object> updateMetadata(String id, String owner, String title, String description,
+                                              List<String> tags, String category) throws IOException {
+        List<String> cleanTags = tags == null ? null : normalizeTags(tags);
+        String cleanCategory = category == null ? null : normalizeCategory(category);
         if (id == null || !id.matches("[0-9]+")) throw new IllegalArgumentException("Invalid video ID");
         if (title == null || title.isBlank() || title.length() > 200)
             throw new IllegalArgumentException("Title is required (maximum 200 characters)");
@@ -121,7 +186,7 @@ public class VideoService {
         } finally {
             Files.deleteIfExists(temp);
         }
-        return Map.of("id", id, "title", title.trim(), "description", description == null ? "" : description.trim());
+        return Map.of("id", id, "title", title.trim(), "description", description == null ? "" : description.trim(), "tags", savedTags, "category", savedCategory);
     }
 
     public void verifyOwner(String id, String email) throws IOException {
@@ -175,6 +240,8 @@ public class VideoService {
                             "id", id,
                             "title", info.path("title").asText("Untitled video"),
                             "description", info.path("meta").path("description").asText(""),
+                            "tags", readTags(info),
+                            "category", readCategory(info),
                             "channel", info.path("user").asText("Unknown"),
                             "videoUrl", "/media/" + id + ".mp4",
                             "thumbnailUrl", Files.exists(store.resolve(id + ".webp")) ? "/media/" + id + ".webp" : ""
