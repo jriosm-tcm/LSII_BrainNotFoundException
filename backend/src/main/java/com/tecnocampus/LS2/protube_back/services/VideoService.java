@@ -93,7 +93,11 @@ public class VideoService {
             if (tag != null && !tag.isBlank()) {
                 String clean = tag.trim();
                 if (clean.length() > MAX_TAG_LENGTH) clean = clean.substring(0, MAX_TAG_LENGTH);
-                if (normalized.stream().noneMatch(value -> value.equalsIgnoreCase(clean))) normalized.add(clean);
+                boolean duplicate = false;
+                for (String existing : normalized) {
+                    if (existing.equalsIgnoreCase(clean)) { duplicate = true; break; }
+                }
+                if (!duplicate) normalized.add(clean);
                 if (normalized.size() == MAX_TAGS) break;
             }
         }
