@@ -32,6 +32,9 @@ public class CommentsController {
         var parent = comments.findById(commentId);
         if (parent.isEmpty() || !parent.get().getVideoId().equals(videoId))
             return ResponseEntity.notFound().build();
+        // Keep discussions to one reply level to avoid unbounded nesting.
+        if (parent.get().getParentId() != null)
+            return ResponseEntity.badRequest().body(Map.of("error", "Replies cannot have nested replies"));
         return ResponseEntity.status(201).body(comments.save(new VideoComment(videoId,
                 authentication.getName(), input.content().trim(), commentId)));
     }
