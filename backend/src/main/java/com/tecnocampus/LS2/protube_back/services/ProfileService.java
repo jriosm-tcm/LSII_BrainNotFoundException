@@ -26,10 +26,9 @@ public class ProfileService {
     }
 
     @Transactional
-    public Optional<Profile> update(String email, String description, String avatarUrl) {
+    public Optional<Profile> update(String email, String description) {
         return users.findByEmailIgnoreCase(email).map(user -> {
             user.setDescription(description == null ? "" : description);
-            user.setAvatarUrl(avatarUrl == null ? "" : avatarUrl);
             return Profile.from(users.save(user));
         });
     }
