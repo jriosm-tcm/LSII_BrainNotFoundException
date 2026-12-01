@@ -1,0 +1,63 @@
+# ProTube — test strategy, execution, and evidence (NFR-02 / NFR-04 / NFR-05)
+
+Source requirements: `REQUIREMENT.md` and `README.md`. These require automatic end-to-end testing, CI on changes, and **more than 50% coverage**. They also require PR approval and AI prompt traceability.
+
+## Levels of testing
+
+- **Backend JUnit 5 + Mockito + JPA tests:** registration, duplicate handling, legacy JSON import into PostgreSQL, metadata persistence and ownership restrictions, validation, search, upload, thumbnail.
+- **Frontend Jest + React Testing Library:** video catalog navigation, private-route login, missing videos, creator profiles, editing profiles and Studio metadata, comments/replies/likes, API client contracts and video search.
+- **Playwright Chromium:** real browser flow of registration, upload, playback availability, search, commenting, replies, public video route, duplicate registration, anonymous upload rejection, and cross-user forbidden edits. Test data uses random account identifiers.
+
+## Local unit tests
+
+From repository root:
+
+```bash
+cd frontend
+npm ci
+npm run build
+npm run lint
+npm test -- --ci --runInBand
+cd ../backend
+mvn -B -Pdev clean verify
+```
+
+Jest report: `frontend/coverage/index.html`; JaCoCo report: `backend/target/site/jacoco/index.html`. The coverage gates are currently **51%** for measured frontend metrics and backend lines/instructions: this is above the professor's 50% minimum. The long-term target is 75%. The frontend exclusion list covers demonstration-only components and test bootstrap, not the application pages.
+
+Do not infer that the threshold was reached until reports from a real CI run or local run show it.
+
+## Playwright: run ONLY on a disposable test environment
+
+**Warning: Playwright creates real accounts, uploads real MP4 files and posts comments. Do not run it against an existing ProTube instance with personal or project data.**
+
+CI provisions a fresh Docker Compose database and video volume on an ephemeral GitHub-hosted runner. The Playwright configuration refuses to run unless `E2E_ALLOW_WRITE=1` is explicitly supplied.
+
+For a separate disposable instance at port 8080 with new volumes and Docker running:
+
+```bash
+docker compose -f docker-compose.yml up --build -d
+cd e2e
+npm install
+npx playwright install chromium
+# ffmpeg with libx264 is also required to create the 1-second test MP4
+E2E_ALLOW_WRITE=1 E2E_BASE_URL=http://127.0.0.1:8080 npm test
+```
+
+On Windows PowerShell, set environment variables with `$env:E2E_ALLOW_WRITE='1'` and `$env:E2E_BASE_URL='http://127.0.0.1:8080'` before `npm test`. Use a separate Compose project and fresh volumes, e.g. `docker compose -p protube-e2e -f docker-compose.yml up --build -d`; do **not** run the test suite against the regular `protube` database even if the script accepts the URL. Make sure that only the disposable stack binds port 8080.
+
+Playwright creates `e2e/test-results/` and optionally `e2e/playwright-report/`. CI uploads traces and screenshots on failure.
+
+## CI configuration
+
+`.github/workflows/main.yml` runs on PRs into `main` and on pushes to `main`/`Alexis`:
+
+1. Build TypeScript/Vite, lint and run Jest with its coverage gate.
+2. Run `mvn -B -Pdev clean verify` and check JaCoCo coverage.
+3. Build and launch the full disposable Docker Compose application at `http://127.0.0.1:8080`.
+4. Run browser E2E tests in Chromium, collect artifacts and inspect logs on failure.
+
+**Required before merging:** all jobs green, PR reviewed by another team member, Copilot comments resolved, and prompts/related task documented as required by the course. A green build does not replace manual review.
+
+## Current status
+
+The tests and CI workflow are committed to the `Alexis` branch but have **not** been executed from this assistant environment against Docker/GitHub Actions. Any failing job is a genuine blocker to resolve before declaring NFR-02, NFR-04, or NFR-05 complete.
