@@ -48,6 +48,7 @@ class AuthenticationFlowIntegrationTest {
         mvc.perform(get("/api/profile/" + email))
                 .andExpect(status().isNotFound());
         mvc.perform(get("/api/auth/me").with(SecurityMockMvcRequestPostProcessors.httpBasic(email, "wrongPassword")))
-                .andExpect(status().isUnauthorized());
+                .andExpect(status().isUnauthorized())
+                .andExpect(header().doesNotExist("WWW-Authenticate"));
     }
 }
