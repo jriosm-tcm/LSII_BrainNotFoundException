@@ -85,7 +85,7 @@ export function VideoExtras({ video, auth, onUpdated, onOpenProfile }: {
   };
 
   return <div className="video-extras">
-    {auth && auth.email.toLowerCase() === video.channel.toLowerCase() && <>
+    {auth && (auth.publicName || auth.email).toLowerCase() === video.channel.toLowerCase() && <>
       <button type="button" onClick={() => setEditing(!editing)}>Edit video details</button>
       {editing && <form onSubmit={saveMetadata}>
         <input aria-label="Edit video title" value={title} maxLength={200} required onChange={e => setTitle(e.target.value)} />
