@@ -3,7 +3,7 @@ import { getVideos, getMyVideos, editVideo, uploadVideo, getVideoStats, trackVid
   getCreatorVideoStats, uploadVideoThumbnail } from '../api/videos';
 import { register, getCurrentUser } from '../api/auth';
 import { getProfile, getPublicProfile, updateProfile, uploadAvatar } from '../api/profile';
-import { getComments, getLikes, postComment, postReply, toggleLike } from '../api/comments';
+import { getComments, getLikes, getAllLikes, postComment, postReply, toggleLike } from '../api/comments';
 
 jest.mock('../api/client', () => ({
   api: { get: jest.fn(), post: jest.fn(), put: jest.fn() },
@@ -92,6 +92,8 @@ describe('typed API client contracts (US-01 to US-11)', () => {
     expect(api.get).toHaveBeenCalledWith('/videos/8/comments');
     getLikes('8', 3);
     expect(api.get).toHaveBeenCalledWith('/videos/8/comments/3/likes');
+    getAllLikes('8');
+    expect(api.get).toHaveBeenCalledWith('/videos/8/comments/likes');
     postComment('8', 'Hello', header);
     expect(api.post).toHaveBeenCalledWith('/videos/8/comments', { content: 'Hello' }, {
       headers: { Authorization: header },
