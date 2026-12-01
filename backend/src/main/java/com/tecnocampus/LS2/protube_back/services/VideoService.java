@@ -124,6 +124,37 @@ public class VideoService {
         return Map.of("id", id, "title", title.trim(), "description", description == null ? "" : description.trim());
     }
 
+    public void verifyOwner(String id, String email) throws IOException {
+        if (id == null || !id.matches("[0-9]+")) throw new IllegalArgumentException("Invalid video ID");
+        Path metadata = store.resolve(id + ".json");
+        if (!Files.isRegularFile(metadata) || !Files.isRegularFile(store.resolve(id + ".mp4")))
+            throw new java.io.FileNotFoundException("Video not found");
+        JsonNode info = mapper.readTree(metadata.toFile());
+        if (!email.equalsIgnoreCase(info.path("user").asText()))
+            throw new org.springframework.security.access.AccessDeniedException("Only the owner can manage this video");
+    }
+
+    public Map<String, String> replaceThumbnail(String id, String email, MultipartFile file) throws IOException {
+        verifyOwner(id, email);
+        if (file == null || file.isEmpty() || file.getSize() > 2L * 1024 * 1024)
+            throw new IllegalArgumentException("Choose a WebP thumbnail smaller than 2 MB");
+        try (InputStream input = file.getInputStream()) {
+            byte[] header = input.readNBytes(12);
+            if (header.length < 12 || header[0] != 'R' || header[1] != 'I'
+                    || header[2] != 'F' || header[3] != 'F' || header[8] != 'W'
+                    || header[9] != 'E' || header[10] != 'B' || header[11] != 'P')
+                throw new IllegalArgumentException("Only WebP thumbnails are supported");
+        }
+        Path temp = Files.createTempFile(store, "thumbnail-", ".tmp");
+        try {
+            file.transferTo(temp);
+            Files.move(temp, store.resolve(id + ".webp"), StandardCopyOption.REPLACE_EXISTING);
+        } finally {
+            Files.deleteIfExists(temp);
+        }
+        return Map.of("thumbnailUrl", "/media/" + id + ".webp");
+    }
+
     public List<Map<String, Object>> getVideosByOwner(String email) {
         return getVideos().stream()
                 .filter(video -> email.equalsIgnoreCase(String.valueOf(video.get("channel"))))
