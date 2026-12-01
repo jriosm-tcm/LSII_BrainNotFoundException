@@ -9,3 +9,6 @@ export const uploadAvatar = (file: File, header: string) => {
   form.append('file', file);
   return api.post<{ avatarUrl: string }>('/profile/me/avatar', form, { headers: authHeaders(header) });
 };
+
+export const getPublicProfile = (email: string) =>
+  api.get<Profile>('/profile/' + encodeURIComponent(email));
