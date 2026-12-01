@@ -1,45 +1,108 @@
 package com.tecnocampus.LS2.protube_back.services;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.tecnocampus.LS2.protube_back.videos.VideoMetadata;
+import com.tecnocampus.LS2.protube_back.videos.VideoMetadataRepository;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.io.IOException;
-import java.util.List;
-import java.util.Map;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.access.AccessDeniedException;
 
-class VideoServiceTest {
-    @TempDir
-    Path store;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 
-    @Test
-    void shouldGoToFolderVideos() throws IOException {
-        ObjectMapper mapper = new ObjectMapper();
-        VideoService videoService = new VideoService(store.toString(), mapper);
-        for (String id : List.of("1", "2")) {
-            mapper.writeValue(store.resolve(id + ".json").toFile(),
-                    Map.of("title", "video" + id, "user", "user@example.com"));
-            Files.createFile(store.resolve(id + ".mp4"));
-        }
-        mapper.writeValue(store.resolve("3.json").toFile(), Map.of("title", "missing media"));
-        assertEquals(List.of("video1", "video2"),
-                videoService.getVideos().stream().map(video -> video.get("title")).toList());
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
+
+class VideoServiceTest {
+    @TempDir Path store;
+
+    private final ObjectMapper mapper = new ObjectMapper();
+    private final Map<String, VideoMetadata> database = new HashMap<>();
+    private VideoService service;
+
+    @BeforeEach
+    void init() {
+        VideoMetadataRepository repository = mock(VideoMetadataRepository.class);
+        when(repository.findAll()).thenAnswer(invocation -> new ArrayList<>(database.values()));
+        when(repository.existsById(any(String.class)))
+                .thenAnswer(invocation -> database.containsKey(invocation.getArgument(0)));
+        when(repository.findById(any(String.class)))
+                .thenAnswer(invocation -> Optional.ofNullable(database.get(invocation.getArgument(0))));
+        when(repository.saveAndFlush(any(VideoMetadata.class))).thenAnswer(invocation -> {
+            VideoMetadata metadata = invocation.getArgument(0);
+            database.put(metadata.getId(), metadata);
+            return metadata;
+        });
+        service = new VideoService(store.toString(), mapper, repository);
+    }
+
+    private void legacy(String id, String title, String owner) throws IOException {
+        mapper.writeValue(store.resolve(id + ".json").toFile(), Map.of(
+                "title", title, "user", owner,
+                "meta", Map.of("description", "Original description")));
+        Files.createFile(store.resolve(id + ".mp4"));
     }
 
     @Test
-    void onlyOwnerCanReplaceThumbnail() throws IOException {
-        ObjectMapper mapper = new ObjectMapper();
-        VideoService service = new VideoService(store.toString(), mapper);
-        mapper.writeValue(store.resolve("12.json").toFile(),
-                Map.of("title", "Test", "user", "creator@example.com"));
-        Files.createFile(store.resolve("12.mp4"));
+    void importsLegacyVideosAndIgnoresMissingMedia() throws IOException {
+        legacy("1", "video1", "creator@example.com");
+        legacy("2", "video2", "creator@example.com");
+        mapper.writeValue(store.resolve("3.json").toFile(), Map.of("title", "missing media"));
+        service.importLegacyMetadata();
+        assertEquals(2, database.size());
+        assertEquals(List.of("video1", "video2"),
+                service.getVideos().stream().map(video -> video.get("title")).toList());
+        assertEquals("Other", service.getVideos().get(0).get("category"));
+    }
 
+    @Test
+    void preservesEditsAcrossRepeatedLegacyImports() throws IOException {
+        legacy("42", "Original", "creator@example.com");
+        service.importLegacyMetadata();
+        service.updateMetadata("42", "creator@example.com", "Updated", "Changed",
+                List.of("Gaming", "Tutorial"), "Education");
+        service.importLegacyMetadata();
+        assertEquals("Updated", service.getVideos().get(0).get("title"));
+        assertEquals("Education", service.getVideos().get(0).get("category"));
+        assertEquals(List.of("Gaming", "Tutorial"), service.getVideos().get(0).get("tags"));
+        assertEquals("Original", mapper.readTree(store.resolve("42.json").toFile()).path("title").asText(),
+                "The old JSON must remain untouched for backup.");
+        assertEquals(1, service.searchVideos("education").size());
+        assertEquals(1, service.searchVideos("tutorial").size());
+    }
+
+    @Test
+    void onlyOwnerMayEditVideoMetadata() throws IOException {
+        legacy("5", "Original", "creator@example.com");
+        service.importLegacyMetadata();
+        assertThrows(AccessDeniedException.class,
+                () -> service.updateMetadata("5", "stranger@example.com", "Changed", "Bad",
+                        List.of("wrong"), "Music"));
+        assertEquals("Original", service.getVideos().get(0).get("title"));
+    }
+
+    @Test
+    void rejectsInvalidTags() throws IOException {
+        legacy("7", "Original", "creator@example.com");
+        service.importLegacyMetadata();
+        assertThrows(IllegalArgumentException.class,
+                () -> service.updateMetadata("7", "creator@example.com", "Updated", "",
+                        java.util.Collections.nCopies(11, "tag"), "Music"));
+    }
+
+    @Test
+    void ownerCanReplaceThumbnail() throws IOException {
+        legacy("12", "Original", "creator@example.com");
+        service.importLegacyMetadata();
         byte[] webp = new byte[] { 'R', 'I', 'F', 'F', 0, 0, 0, 0, 'W', 'E', 'B', 'P', 0 };
         MockMultipartFile file = new MockMultipartFile("file", "cover.webp", "image/webp", webp);
         assertThrows(AccessDeniedException.class,
@@ -50,69 +113,25 @@ class VideoServiceTest {
     }
 
     @Test
-    void ownerCanEditCategoryAndTagsWithoutLosingOtherMetadata() throws IOException {
-        ObjectMapper mapper = new ObjectMapper();
-        VideoService service = new VideoService(store.toString(), mapper);
-        mapper.writeValue(store.resolve("42.json").toFile(), Map.of(
-                "title", "Original", "user", "creator@example.com",
-                "meta", Map.of("description", "Before", "source", "videoGrabber")));
-        Files.createFile(store.resolve("42.mp4"));
-
-        service.updateMetadata("42", "creator@example.com", "Updated", "After",
-                List.of("Gaming", "Tutorial"), "Education");
-
-        Map<String, Object> video = service.getVideos().get(0);
-        assertEquals("Updated", video.get("title"));
-        assertEquals("Education", video.get("category"));
-        assertEquals(List.of("Gaming", "Tutorial"), video.get("tags"));
-        assertEquals("videoGrabber", mapper.readTree(store.resolve("42.json").toFile())
-                .path("meta").path("source").asText());
-        assertEquals(1, service.searchVideos("education").size());
-        assertEquals(1, service.searchVideos("tutorial").size());
+    void importsLegacyTagsAndCategory() throws IOException {
+        mapper.writeValue(store.resolve("8.json").toFile(),
+                Map.of("title", "Tutorial", "user", "creator@example.com",
+                        "meta", Map.of("description", "Hello", "tags", List.of("java", "spring"),
+                                "category", "Education")));
+        Files.createFile(store.resolve("8.mp4"));
+        service.importLegacyMetadata();
+        assertEquals(List.of("java", "spring"), service.getVideos().get(0).get("tags"));
+        assertEquals("Education", service.getVideos().get(0).get("category"));
     }
 
     @Test
-    void unauthorizedUserCannotEditMetadata() throws IOException {
-        ObjectMapper mapper = new ObjectMapper();
-        VideoService service = new VideoService(store.toString(), mapper);
-        mapper.writeValue(store.resolve("5.json").toFile(),
-                Map.of("title", "Original", "user", "creator@example.com"));
-        Files.createFile(store.resolve("5.mp4"));
-        assertThrows(AccessDeniedException.class,
-                () -> service.updateMetadata("5", "other@example.com", "Unauthorized", "",
-                        List.of("hack"), "Gaming"));
-        assertEquals("Original", mapper.readTree(store.resolve("5.json").toFile()).path("title").asText());
+    void excludesVideoWithoutMp4FromListing() {
+        database.put("9", new VideoMetadata("9", "Ghost", "creator@example.com", "", "Other", List.of()));
+        assertEquals(List.of(), service.getVideos());
     }
 
     @Test
-    void invalidTagsAreRejected() throws IOException {
-        ObjectMapper mapper = new ObjectMapper();
-        VideoService service = new VideoService(store.toString(), mapper);
-        mapper.writeValue(store.resolve("7.json").toFile(),
-                Map.of("title", "Original", "user", "creator@example.com"));
-        Files.createFile(store.resolve("7.mp4"));
-        assertThrows(IllegalArgumentException.class,
-                () -> service.updateMetadata("7", "creator@example.com", "Title", "",
-                        java.util.Collections.nCopies(11, "tag"), "Music"));
-    }
-
-    @Test
-    void existingVideosWithoutCategoryDefaultToOther() throws IOException {
-        ObjectMapper mapper = new ObjectMapper();
-        VideoService service = new VideoService(store.toString(), mapper);
-        mapper.writeValue(store.resolve("9.json").toFile(),
-                Map.of("title", "Legacy", "user", "old@example.com"));
-        Files.createFile(store.resolve("9.mp4"));
-        Map<String, Object> video = service.getVideos().get(0);
-        assertEquals("Other", video.get("category"));
-        assertEquals(List.of(), video.get("tags"));
-        service.updateMetadata("9", "old@example.com", "Legacy", "Updated");
-        assertEquals("Other", service.getVideos().get(0).get("category"));
-    }
-
-    @Test
-    void shouldReturnEmptyListForEmptyStore() {
-        VideoService videoService = new VideoService(store.toString(), new ObjectMapper());
-        assertEquals(List.of(), videoService.getVideos());
+    void emptyDatabaseReturnsNoVideos() {
+        assertEquals(List.of(), service.getVideos());
     }
 }
