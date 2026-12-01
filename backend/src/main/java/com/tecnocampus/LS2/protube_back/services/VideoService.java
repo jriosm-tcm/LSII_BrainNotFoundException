@@ -2,84 +2,102 @@ package com.tecnocampus.LS2.protube_back.services;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.tecnocampus.LS2.protube_back.videos.VideoMetadata;
+import com.tecnocampus.LS2.protube_back.videos.VideoMetadataRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.event.EventListener;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.io.InputStream;
-import java.nio.file.StandardCopyOption;
-import java.util.UUID;
-import org.springframework.web.multipart.MultipartFile;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Map;
 import java.util.Locale;
+import java.util.Map;
+import java.util.UUID;
 
 @Service
 public class VideoService {
-    private final Path store;
-    private final ObjectMapper mapper;
-
-    public VideoService(@Value("${pro_tube.store.dir}") String storeDir, ObjectMapper mapper) {
-        this.store = Path.of(storeDir);
-        this.mapper = mapper;
-    }
-
-    // Sprint 3 / US-08: search is executed by the backend, not the browser.
-    public List<Map<String, Object>> searchVideos(String query) {
-        String term = query == null ? "" : query.trim().toLowerCase(Locale.ROOT);
-        if (term.isEmpty()) return getVideos();
-
-        return getVideos().stream()
-                .map(video -> Map.entry(video, relevance(video, term)))
-                .filter(entry -> entry.getValue() > 0)
-                .sorted(Comparator.<Map.Entry<Map<String, Object>, Integer>>comparingInt(Map.Entry::getValue)
-                        .reversed()
-                        .thenComparing(entry -> String.valueOf(entry.getKey().get("title"))))
-                .map(Map.Entry::getKey)
-                .toList();
-    }
-
-    private int relevance(Map<String, Object> video, String term) {
-        String title = String.valueOf(video.get("title")).toLowerCase(Locale.ROOT);
-        String description = String.valueOf(video.get("description")).toLowerCase(Locale.ROOT);
-        String channel = String.valueOf(video.get("channel")).toLowerCase(Locale.ROOT);
-        if (title.equals(term)) return 4;
-        if (title.startsWith(term)) return 3;
-        if (title.contains(term)) return 2;
-        String category = String.valueOf(video.get("category")).toLowerCase(Locale.ROOT);
-        String tags = String.valueOf(video.get("tags")).toLowerCase(Locale.ROOT);
-        return description.contains(term) || channel.contains(term)
-                || category.contains(term) || tags.contains(term) ? 1 : 0;
-    }
-
+    private static final Logger LOG = LoggerFactory.getLogger(VideoService.class);
     private static final int MAX_TAGS = 10;
     private static final int MAX_TAG_LENGTH = 30;
     private static final int MAX_CATEGORY_LENGTH = 50;
 
-    private List<String> normalizeTags(List<String> tags) {
-        if (tags == null) return List.of();
-        if (tags.size() > MAX_TAGS) throw new IllegalArgumentException("Maximum 10 tags");
-        List<String> result = new ArrayList<>();
-        for (String tag : tags) {
-            if (tag == null || tag.isBlank()) throw new IllegalArgumentException("Tags must not be blank");
-            String cleaned = tag.trim();
-            if (cleaned.length() > MAX_TAG_LENGTH)
-                throw new IllegalArgumentException("Each tag must be 30 characters or less");
-            if (result.stream().noneMatch(value -> value.equalsIgnoreCase(cleaned))) result.add(cleaned);
-        }
-        return result;
+    private final Path store;
+    private final ObjectMapper mapper;
+    private final VideoMetadataRepository videos;
+
+    public VideoService(@Value("${pro_tube.store.dir}") String storeDir,
+                        ObjectMapper mapper,
+                        VideoMetadataRepository videos) {
+        this.store = Path.of(storeDir);
+        this.mapper = mapper;
+        this.videos = videos;
     }
 
-    private String normalizeCategory(String category) {
-        if (category == null || category.isBlank()) return "Other";
-        String cleaned = category.trim();
-        if (cleaned.length() > MAX_CATEGORY_LENGTH)
-            throw new IllegalArgumentException("Category must be 50 characters or less");
-        return cleaned;
+    /**
+     * Imports videoGrabber and previously uploaded JSON metadata once.
+     * PostgreSQL always wins for an existing ID, so a restart never overwrites later edits.
+     * Keeps all legacy JSON files untouched as a backup.
+     */
+    @EventListener(ApplicationReadyEvent.class)
+    public void importLegacyMetadata() {
+        if (!Files.isDirectory(store)) {
+            LOG.info("No legacy video folder found at {}; skipping import", store);
+            return;
+        }
+        int imported = 0;
+        try (var files = Files.list(store)) {
+            for (Path json : files.filter(p -> p.getFileName().toString().matches("[0-9]+\\.json")).toList()) {
+                String id = json.getFileName().toString().replace(".json", "");
+                if (!Files.isRegularFile(store.resolve(id + ".mp4")) || videos.existsById(id)) continue;
+                try {
+                    JsonNode info = mapper.readTree(json.toFile());
+                    String title = info.path("title").asText("Untitled video");
+                    String owner = info.path("user").asText("Unknown");
+                    String description = info.path("meta").path("description").asText("");
+                    List<String> tags = readTags(info);
+                    String category = readCategory(info);
+                    if (title.isBlank()) title = "Untitled video";
+                    if (title.length() > 200) title = title.substring(0, 200);
+                    if (owner.isBlank()) owner = "Unknown";
+                    if (owner.length() > 320) owner = owner.substring(0, 320);
+                    if (description.length() > 5000) description = description.substring(0, 5000);
+                    if (category.length() > MAX_CATEGORY_LENGTH) category = category.substring(0, MAX_CATEGORY_LENGTH);
+                    tags = normalizeLegacyTags(tags);
+                    videos.saveAndFlush(new VideoMetadata(id, title, owner, description, category, tags));
+                    imported++;
+                } catch (Exception ex) {
+                    LOG.warn("Could not import legacy video metadata {}: {}", id, ex.getMessage());
+                }
+            }
+        } catch (IOException ex) {
+            throw new IllegalStateException("Cannot inspect legacy video directory " + store, ex);
+        }
+        LOG.info("Imported {} legacy video metadata records into the database", imported);
+    }
+
+    private List<String> normalizeLegacyTags(List<String> tags) {
+        List<String> normalized = new ArrayList<>();
+        for (String tag : tags) {
+            if (tag != null && !tag.isBlank()) {
+                String clean = tag.trim();
+                if (clean.length() > MAX_TAG_LENGTH) clean = clean.substring(0, MAX_TAG_LENGTH);
+                if (normalized.stream().noneMatch(value -> value.equalsIgnoreCase(clean))) normalized.add(clean);
+                if (normalized.size() == MAX_TAGS) break;
+            }
+        }
+        return normalized;
     }
 
     private List<String> readTags(JsonNode info) {
@@ -97,6 +115,46 @@ public class VideoService {
         return category.isTextual() && !category.asText().isBlank() ? category.asText() : "Other";
     }
 
+    private List<String> normalizeTags(List<String> tags) {
+        if (tags == null) return List.of();
+        if (tags.size() > MAX_TAGS) throw new IllegalArgumentException("Maximum 10 tags");
+        List<String> result = new ArrayList<>();
+        for (String tag : tags) {
+            if (tag == null || tag.isBlank()) throw new IllegalArgumentException("Tags must not be blank");
+            String clean = tag.trim();
+            if (clean.length() > MAX_TAG_LENGTH)
+                throw new IllegalArgumentException("Each tag must be 30 characters or less");
+            if (result.stream().noneMatch(value -> value.equalsIgnoreCase(clean))) result.add(clean);
+        }
+        return result;
+    }
+
+    private String normalizeCategory(String category) {
+        if (category == null || category.isBlank()) return "Other";
+        String clean = category.trim();
+        if (clean.length() > MAX_CATEGORY_LENGTH)
+            throw new IllegalArgumentException("Category must be 50 characters or less");
+        return clean;
+    }
+
+    private VideoMetadata existingVideo(String id) throws FileNotFoundException {
+        if (id == null || !id.matches("[0-9]+")) throw new IllegalArgumentException("Invalid video ID");
+        VideoMetadata metadata = videos.findById(id).orElseThrow(() -> new FileNotFoundException("Video not found"));
+        if (!Files.isRegularFile(store.resolve(id + ".mp4"))) throw new FileNotFoundException("Video file not found");
+        return metadata;
+    }
+
+    private VideoMetadata ownedVideo(String id, String owner) throws FileNotFoundException {
+        VideoMetadata metadata = existingVideo(id);
+        if (!owner.equalsIgnoreCase(metadata.getOwner()))
+            throw new AccessDeniedException("Only the owner can edit this video");
+        return metadata;
+    }
+
+    public void verifyOwner(String id, String owner) throws IOException {
+        ownedVideo(id, owner);
+    }
+
     public Map<String, Object> uploadVideo(MultipartFile file, String title, String description, String owner) throws IOException {
         return uploadVideo(file, title, description, owner, List.of(), "Other");
     }
@@ -111,40 +169,31 @@ public class VideoService {
             throw new IllegalArgumentException("Title is required (maximum 200 characters)");
         if (description != null && description.length() > 5000)
             throw new IllegalArgumentException("Description is too long");
-        // Check the actual MP4 container signature, not just the client-supplied filename.
+        if (owner == null || owner.isBlank() || owner.length() > 320)
+            throw new IllegalArgumentException("Invalid owner");
         try (InputStream stream = file.getInputStream()) {
             byte[] header = stream.readNBytes(12);
             if (header.length < 12 || header[4] != 'f' || header[5] != 't'
                     || header[6] != 'y' || header[7] != 'p')
                 throw new IllegalArgumentException("Only MP4 video files are supported");
         }
+
         Files.createDirectories(store);
         String id;
         Path videoPath;
         do {
-            id = String.valueOf(Math.abs(UUID.randomUUID().getMostSignificantBits()));
+            id = Long.toUnsignedString(UUID.randomUUID().getMostSignificantBits());
             videoPath = store.resolve(id + ".mp4");
-        } while (Files.exists(videoPath) || Files.exists(store.resolve(id + ".json")));
+        } while (Files.exists(videoPath) || Files.exists(store.resolve(id + ".json")) || videos.existsById(id));
 
         Path temp = Files.createTempFile(store, "upload-", ".tmp");
-        Path metadata = store.resolve(id + ".json");
         try {
             file.transferTo(temp);
-            var info = mapper.createObjectNode();
-            info.put("title", title.trim());
-            info.put("user", owner);
-            var meta = info.putObject("meta");
-            meta.put("description", description == null ? "" : description.trim());
-        List<String> savedTags = cleanTags == null ? readTags(info) : cleanTags;
-        String savedCategory = cleanCategory == null ? readCategory(info) : cleanCategory;
-        meta.put("category", savedCategory);
-        meta.putPOJO("tags", savedTags);
-            meta.put("category", cleanCategory);
-            meta.putPOJO("tags", cleanTags);
-            Files.move(temp, videoPath, StandardCopyOption.ATOMIC_MOVE);
+            Files.move(temp, videoPath, StandardCopyOption.REPLACE_EXISTING);
             try {
-                mapper.writeValue(metadata.toFile(), info);
-            } catch (IOException ex) {
+                videos.saveAndFlush(new VideoMetadata(id, title.trim(), owner,
+                        description == null ? "" : description.trim(), cleanCategory, cleanTags));
+            } catch (RuntimeException ex) {
                 Files.deleteIfExists(videoPath);
                 throw ex;
             }
@@ -160,47 +209,22 @@ public class VideoService {
 
     public Map<String, Object> updateMetadata(String id, String owner, String title, String description,
                                               List<String> tags, String category) throws IOException {
-        List<String> cleanTags = tags == null ? null : normalizeTags(tags);
-        String cleanCategory = category == null ? null : normalizeCategory(category);
-        if (id == null || !id.matches("[0-9]+")) throw new IllegalArgumentException("Invalid video ID");
         if (title == null || title.isBlank() || title.length() > 200)
             throw new IllegalArgumentException("Title is required (maximum 200 characters)");
         if (description != null && description.length() > 5000)
             throw new IllegalArgumentException("Description is too long");
-        Path path = store.resolve(id + ".json");
-        if (!Files.isRegularFile(path) || !Files.isRegularFile(store.resolve(id + ".mp4")))
-            throw new java.io.FileNotFoundException("Video not found");
-        JsonNode info = mapper.readTree(path.toFile());
-        if (!owner.equalsIgnoreCase(info.path("user").asText()))
-            throw new org.springframework.security.access.AccessDeniedException("Only the owner can edit this video");
-        var updated = info.deepCopy();
-        if (!(updated instanceof com.fasterxml.jackson.databind.node.ObjectNode object))
-            throw new IllegalArgumentException("Invalid metadata");
-        object.put("title", title.trim());
-        var meta = object.with("meta");
-        meta.put("description", description == null ? "" : description.trim());
-        Path temp = Files.createTempFile(store, "metadata-", ".tmp");
-        try {
-            mapper.writeValue(temp.toFile(), object);
-            Files.move(temp, path, StandardCopyOption.REPLACE_EXISTING);
-        } finally {
-            Files.deleteIfExists(temp);
-        }
-        return Map.of("id", id, "title", title.trim(), "description", description == null ? "" : description.trim(), "tags", savedTags, "category", savedCategory);
+        VideoMetadata metadata = ownedVideo(id, owner);
+        List<String> cleanTags = tags == null ? metadata.getTags() : normalizeTags(tags);
+        String cleanCategory = category == null ? metadata.getCategory() : normalizeCategory(category);
+        String cleanDescription = description == null ? "" : description.trim();
+        metadata.update(title.trim(), cleanDescription, cleanCategory, cleanTags);
+        videos.saveAndFlush(metadata);
+        return Map.of("id", id, "title", title.trim(), "description", cleanDescription,
+                "tags", cleanTags, "category", cleanCategory);
     }
 
-    public void verifyOwner(String id, String email) throws IOException {
-        if (id == null || !id.matches("[0-9]+")) throw new IllegalArgumentException("Invalid video ID");
-        Path metadata = store.resolve(id + ".json");
-        if (!Files.isRegularFile(metadata) || !Files.isRegularFile(store.resolve(id + ".mp4")))
-            throw new java.io.FileNotFoundException("Video not found");
-        JsonNode info = mapper.readTree(metadata.toFile());
-        if (!email.equalsIgnoreCase(info.path("user").asText()))
-            throw new org.springframework.security.access.AccessDeniedException("Only the owner can manage this video");
-    }
-
-    public Map<String, String> replaceThumbnail(String id, String email, MultipartFile file) throws IOException {
-        verifyOwner(id, email);
+    public Map<String, String> replaceThumbnail(String id, String owner, MultipartFile file) throws IOException {
+        verifyOwner(id, owner);
         if (file == null || file.isEmpty() || file.getSize() > 2L * 1024 * 1024)
             throw new IllegalArgumentException("Choose a WebP thumbnail smaller than 2 MB");
         try (InputStream input = file.getInputStream()) {
@@ -226,33 +250,50 @@ public class VideoService {
                 .toList();
     }
 
+    public List<Map<String, Object>> searchVideos(String query) {
+        String term = query == null ? "" : query.trim().toLowerCase(Locale.ROOT);
+        if (term.isEmpty()) return getVideos();
+        return getVideos().stream()
+                .map(video -> Map.entry(video, relevance(video, term)))
+                .filter(entry -> entry.getValue() > 0)
+                .sorted(Comparator.<Map.Entry<Map<String, Object>, Integer>>comparingInt(Map.Entry::getValue)
+                        .reversed().thenComparing(entry -> String.valueOf(entry.getKey().get("title"))))
+                .map(Map.Entry::getKey).toList();
+    }
+
+    private int relevance(Map<String, Object> video, String term) {
+        String title = String.valueOf(video.get("title")).toLowerCase(Locale.ROOT);
+        String description = String.valueOf(video.get("description")).toLowerCase(Locale.ROOT);
+        String channel = String.valueOf(video.get("channel")).toLowerCase(Locale.ROOT);
+        String category = String.valueOf(video.get("category")).toLowerCase(Locale.ROOT);
+        String tags = String.valueOf(video.get("tags")).toLowerCase(Locale.ROOT);
+        if (title.equals(term)) return 4;
+        if (title.startsWith(term)) return 3;
+        if (title.contains(term)) return 2;
+        return description.contains(term) || channel.contains(term)
+                || category.contains(term) || tags.contains(term) ? 1 : 0;
+    }
+
     public List<Map<String, Object>> getVideos() {
-        List<Map<String, Object>> videos = new ArrayList<>();
-        if (!Files.isDirectory(store)) return videos;
-        try (var files = Files.list(store)) {
-            for (Path file : files.filter(p -> p.getFileName().toString().matches("[0-9]+\\.json"))
-                    .sorted(Comparator.comparing(Path::toString)).toList()) {
-                try {
-                    String id = file.getFileName().toString().replace(".json", "");
-                    if (!Files.isRegularFile(store.resolve(id + ".mp4"))) continue;
-                    JsonNode info = mapper.readTree(file.toFile());
-                    videos.add(Map.of(
-                            "id", id,
-                            "title", info.path("title").asText("Untitled video"),
-                            "description", info.path("meta").path("description").asText(""),
-                            "tags", readTags(info),
-                            "category", readCategory(info),
-                            "channel", info.path("user").asText("Unknown"),
-                            "videoUrl", "/media/" + id + ".mp4",
-                            "thumbnailUrl", Files.exists(store.resolve(id + ".webp")) ? "/media/" + id + ".webp" : ""
-                    ));
-                } catch (IOException ignored) {
-                    // Skip invalid metadata; one broken entry must not hide other videos.
-                }
+        List<Map<String, Object>> result = new ArrayList<>();
+        for (VideoMetadata metadata : videos.findAll()) {
+            String id = metadata.getId();
+            if (!Files.isRegularFile(store.resolve(id + ".mp4"))) {
+                LOG.warn("Video {} has metadata but no MP4; excluding from catalog", id);
+                continue;
             }
-        } catch (IOException e) {
-            throw new IllegalStateException("Cannot read video store: " + store, e);
+            result.add(Map.of(
+                    "id", id,
+                    "title", metadata.getTitle(),
+                    "description", metadata.getDescription(),
+                    "tags", metadata.getTags(),
+                    "category", metadata.getCategory(),
+                    "channel", metadata.getOwner(),
+                    "videoUrl", "/media/" + id + ".mp4",
+                    "thumbnailUrl", Files.isRegularFile(store.resolve(id + ".webp")) ? "/media/" + id + ".webp" : ""
+            ));
         }
-        return videos;
+        result.sort(Comparator.comparing(video -> String.valueOf(video.get("id"))));
+        return result;
     }
 }
