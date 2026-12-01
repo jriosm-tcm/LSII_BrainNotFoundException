@@ -24,6 +24,7 @@ public class AppUser {
     public String getAvatarUrl() { return avatarUrl; }
     public void setDescription(String description) { this.description = description; }
     public void setAvatarUrl(String avatarUrl) { this.avatarUrl = avatarUrl; }
+    public Long getId() { return id; }
     public String getEmail() { return email; }
     public String getPasswordHash() { return passwordHash; }
 }
