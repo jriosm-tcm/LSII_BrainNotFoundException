@@ -36,7 +36,7 @@ class VideoStatsControllerTest {
     @Test
     void publicStatsRequireExistingVideo() {
         assertEquals(404, stats.stats("missing").getStatusCode().value());
-        when(videos.getVideos()).thenReturn(List.of(Map.of("id", "7")));
+        when(videos.videoExists("7")).thenReturn(true);
         when(views.countByVideoId("7")).thenReturn(12L);
         when(comments.countByVideoId("7")).thenReturn(3L);
         assertEquals(Map.of("views", 12L, "comments", 3L), stats.stats("7").getBody());
@@ -44,7 +44,7 @@ class VideoStatsControllerTest {
 
     @Test
     void recordsAViewOnExistingVideo() {
-        when(videos.getVideos()).thenReturn(List.of(Map.of("id", "7")));
+        when(videos.videoExists("7")).thenReturn(true);
         when(views.countByVideoId("7")).thenReturn(5L);
         var response = stats.view("7");
         assertEquals(200, response.getStatusCode().value());
