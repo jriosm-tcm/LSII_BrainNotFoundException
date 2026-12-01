@@ -158,6 +158,10 @@ function App() {
         <button type="button" className="account-toggle" onClick={() => navigate(auth ? '/profile' : '/login')}>
           {auth ? 'My account' : 'Log in / Sign up'} <span aria-hidden="true">⌄</span>
         </button>
+        {auth && <button type="button" className="secondary-button"
+          onClick={() => { setAuth(null); setHeaderAvatar(''); navigate('/'); }}>
+          Log out
+        </button>}
       </div>
     </header>
     <div className="app-layout">
