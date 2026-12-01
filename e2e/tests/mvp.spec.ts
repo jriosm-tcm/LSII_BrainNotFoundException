@@ -96,11 +96,15 @@ test('MVP: register, upload, watch, search, comment, reply, and owner restrictio
   await page.getByLabel('Write a comment').fill(comment);
   await page.getByRole('button', { name: 'Post comment' }).click();
   await expect(page.getByText(comment)).toBeVisible();
-  const publicComments = await request.get('/api/videos/' + id + '/comments');
-  expect(publicComments.ok()).toBeTruthy();
-  const publishedComments = await publicComments.json() as { author: string; content: string }[];
-  expect(publishedComments.find(entry => entry.content === comment)?.author).toBe(creatorHandle);
-  expect(JSON.stringify(publishedComments)).not.toContain(owner);
+  await expect.poll(async () => {
+    const response = await request.get('/api/videos/' + id + '/comments');
+    expect(response.ok()).toBeTruthy();
+    const publicComments = await response.json() as { author: string; content: string }[];
+    expect(JSON.stringify(publicComments)).not.toContain(owner);
+    return publicComments.find(entry => entry.content === comment)?.author
+      ?? 'comment not found in ' + JSON.stringify(publicComments);
+  }, { message: 'A new comment must appear in the public API without exposing its author email' })
+    .toBe(creatorHandle);
 
   await page.getByRole('button', { name: 'Reply', exact: true }).first().click();
   const reply = 'Automatic reply ' + Date.now().toString(36);
