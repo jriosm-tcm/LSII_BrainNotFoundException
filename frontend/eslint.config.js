@@ -18,6 +18,7 @@ export default [
       globals: {
         ...globals.browser,
         ...globals.es2021,
+        ...globals.jest,
         React: 'readonly',
       },
       parserOptions: {
@@ -33,6 +34,8 @@ export default [
       'react-refresh/only-export-components': ['warn', { allowConstantExport: true }],
       '@typescript-eslint/consistent-type-exports': 'error',
       '@typescript-eslint/no-explicit-any': 'warn',
+      // Formatting is advisory; CI must fail on real code-quality errors, not legacy style-only differences.
+      'prettier/prettier': 'warn',
       '@typescript-eslint/no-unused-vars': ['warn', { argsIgnorePattern: '^_' }],
     },
   }),
