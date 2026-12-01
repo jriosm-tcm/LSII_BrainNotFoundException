@@ -1,6 +1,7 @@
 package com.tecnocampus.LS2.protube_back.controller;
 
 import com.tecnocampus.LS2.protube_back.services.ProfileService;
+import com.tecnocampus.LS2.protube_back.services.CreatorIdentityService;
 import com.tecnocampus.LS2.protube_back.services.AvatarService;
 import org.springframework.core.io.Resource;
 import org.springframework.http.HttpStatus;
@@ -18,10 +19,12 @@ import org.springframework.web.bind.annotation.*;
 public class ProfileController {
     private final ProfileService profiles;
     private final AvatarService avatars;
+    private final CreatorIdentityService identities;
 
-    public ProfileController(ProfileService profiles, AvatarService avatars) {
+    public ProfileController(ProfileService profiles, AvatarService avatars, CreatorIdentityService identities) {
         this.profiles = profiles;
         this.avatars = avatars;
+        this.identities = identities;
     }
 
     // The avatar is managed exclusively through the validated upload endpoint.
@@ -60,10 +63,11 @@ public class ProfileController {
         }
     }
 
-    @GetMapping("/{email}")
-    public ResponseEntity<?> publicProfile(@PathVariable String email) {
-        return profiles.findByEmail(email)
-                .<ResponseEntity<?>>map(ResponseEntity::ok)
+    @GetMapping("/{handle}")
+    public ResponseEntity<?> publicProfile(@PathVariable String handle) {
+        return identities.findByHandle(handle)
+                .<ResponseEntity<?>>map(user -> ResponseEntity.ok(new ProfileService.Profile(
+                        handle, user.getDescription(), user.getAvatarUrl())))
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
 }
