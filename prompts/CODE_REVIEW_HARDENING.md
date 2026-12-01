@@ -1,0 +1,19 @@
+# AI-assisted review and hardening — December 2026
+
+## User request
+Review the current ProTube MVP after an external code review and fix the verified issues directly in the `Alexis` branch, preserving existing data and main user flows. The review highlighted: jsdom TextEncoder failures, search pushState duplication, lost Basic-auth session on reload, publicly exposed emails, arbitrary avatar URLs, inflated view counts, concurrent like races, wildcard CORS, O(n) catalog lookups to check a video's existence, N+1 like requests, unrestricted reply nesting, controller-heavy business logic, oversized App.tsx, leftover starter code, Prettier warnings, and weak coverage gates.
+
+## Scope of changes
+Implement targeted patches and regression tests for the actionable security/privacy/performance defects. Never persist a Basic auth password or header in browser storage, never remove production data volumes, and never merge the team's branch without their review. Re-run GitHub Actions and document unresolved architectural issues transparently.
+
+## AI code review checklist
+- Avoid leaking login email on public API responses.
+- Keep a stable public creator identity independent of email.
+- Validate uploads rather than accepting arbitrary external avatar references.
+- Use indexed metadata checks, bulk likes counts and database locking on concurrent toggles.
+- Limit repeated view counting without claiming distributed bot resistance.
+- Add behavior-focused unit/integration/E2E tests.
+- Observe the user’s teacher-mandated >50% coverage requirement and preserve real CI gates.
+- Document intentional limitations of stateless HTTP Basic and in-memory view rate limiting.
+
+This prompt is a retrospective traceability record of the user-supplied review and associated implementation. Review it with the team before merging.
