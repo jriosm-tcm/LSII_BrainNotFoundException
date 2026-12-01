@@ -40,6 +40,8 @@ function App() {
   useEffect(() => { const onPopState = () => setRoute(window.location.pathname); window.addEventListener('popstate', onPopState); return () => window.removeEventListener('popstate', onPopState); }, []);
   const [uploadTitle, setUploadTitle] = useState('');
   const [uploadDescription, setUploadDescription] = useState('');
+  const [uploadCategory, setUploadCategory] = useState('Other');
+  const [uploadTags, setUploadTags] = useState('');
   const [uploadFile, setUploadFile] = useState<File | null>(null);
   const [uploadMessage, setUploadMessage] = useState('');
   const [myVideos, setMyVideos] = useState<Video[]>([]);
@@ -76,11 +78,20 @@ function App() {
     form.append('file', uploadFile);
     form.append('title', uploadTitle);
     form.append('description', uploadDescription);
+    form.append('category', uploadCategory);
+    const tags = uploadTags.split(',').map(tag => tag.trim()).filter(Boolean);
+    if (tags.length > 10 || tags.some(tag => tag.length > 30)) {
+      setUploadMessage('Add up to 10 tags, each with a maximum of 30 characters.');
+      return;
+    }
+    form.append('tags', tags.join(','));
     try {
       await uploadVideo(form, auth.header);
       setUploadMessage('Video uploaded successfully.');
       setUploadTitle('');
       setUploadDescription('');
+      setUploadCategory('Other');
+      setUploadTags('');
       setUploadFile(null);
       navigate('/my-videos');
     } catch (error) {
@@ -167,6 +178,14 @@ function App() {
             <label htmlFor="video-description">Description</label>
             <textarea id="video-description" placeholder="What's your video about?" maxLength={5000}
               value={uploadDescription} onChange={e => setUploadDescription(e.target.value)} />
+            <label htmlFor="video-category">Category</label>
+            <select id="video-category" value={uploadCategory} onChange={event => setUploadCategory(event.target.value)}>
+              {['Other', 'Gaming', 'Music', 'Education', 'Technology', 'Entertainment', 'Sports', 'News', 'Lifestyle', 'Science'].map(option =>
+                <option key={option} value={option}>{option}</option>)}
+            </select>
+            <label htmlFor="video-tags">Tags (comma-separated, maximum 10)</label>
+            <input id="video-tags" placeholder="tutorial, gaming, guide" value={uploadTags}
+              onChange={event => setUploadTags(event.target.value)} />
             <label htmlFor="video-file">Video file (MP4, up to 100 MB)</label>
             <input id="video-file" type="file" accept=".mp4,video/mp4" required
               onChange={e => setUploadFile(e.target.files?.[0] ?? null)} />
