@@ -50,6 +50,67 @@ class VideoServiceTest {
     }
 
     @Test
+    void ownerCanEditCategoryAndTagsWithoutLosingOtherMetadata() throws IOException {
+        ObjectMapper mapper = new ObjectMapper();
+        VideoService service = new VideoService(store.toString(), mapper);
+        mapper.writeValue(store.resolve("42.json").toFile(), Map.of(
+                "title", "Original", "user", "creator@example.com",
+                "meta", Map.of("description", "Before", "source", "videoGrabber")));
+        Files.createFile(store.resolve("42.mp4"));
+
+        service.updateMetadata("42", "creator@example.com", "Updated", "After",
+                List.of("Gaming", "Tutorial"), "Education");
+
+        Map<String, Object> video = service.getVideos().get(0);
+        assertEquals("Updated", video.get("title"));
+        assertEquals("Education", video.get("category"));
+        assertEquals(List.of("Gaming", "Tutorial"), video.get("tags"));
+        assertEquals("videoGrabber", mapper.readTree(store.resolve("42.json").toFile())
+                .path("meta").path("source").asText());
+        assertEquals(1, service.searchVideos("education").size());
+        assertEquals(1, service.searchVideos("tutorial").size());
+    }
+
+    @Test
+    void unauthorizedUserCannotEditMetadata() throws IOException {
+        ObjectMapper mapper = new ObjectMapper();
+        VideoService service = new VideoService(store.toString(), mapper);
+        mapper.writeValue(store.resolve("5.json").toFile(),
+                Map.of("title", "Original", "user", "creator@example.com"));
+        Files.createFile(store.resolve("5.mp4"));
+        assertThrows(AccessDeniedException.class,
+                () -> service.updateMetadata("5", "other@example.com", "Unauthorized", "",
+                        List.of("hack"), "Gaming"));
+        assertEquals("Original", mapper.readTree(store.resolve("5.json").toFile()).path("title").asText());
+    }
+
+    @Test
+    void invalidTagsAreRejected() throws IOException {
+        ObjectMapper mapper = new ObjectMapper();
+        VideoService service = new VideoService(store.toString(), mapper);
+        mapper.writeValue(store.resolve("7.json").toFile(),
+                Map.of("title", "Original", "user", "creator@example.com"));
+        Files.createFile(store.resolve("7.mp4"));
+        assertThrows(IllegalArgumentException.class,
+                () -> service.updateMetadata("7", "creator@example.com", "Title", "",
+                        java.util.Collections.nCopies(11, "tag"), "Music"));
+    }
+
+    @Test
+    void existingVideosWithoutCategoryDefaultToOther() throws IOException {
+        ObjectMapper mapper = new ObjectMapper();
+        VideoService service = new VideoService(store.toString(), mapper);
+        mapper.writeValue(store.resolve("9.json").toFile(),
+                Map.of("title", "Legacy", "user", "old@example.com"));
+        Files.createFile(store.resolve("9.mp4"));
+        Map<String, Object> video = service.getVideos().get(0);
+        assertEquals("Other", video.get("category"));
+        assertEquals(List.of(), video.get("tags"));
+        service.updateMetadata("9", "old@example.com", "Legacy", "Updated");
+        assertEquals("Other", service.getVideos().get(0).get("category"));
+    }
+
+    @Test
     void shouldReturnEmptyListForEmptyStore() {
         VideoService videoService = new VideoService(store.toString(), new ObjectMapper());
         assertEquals(List.of(), videoService.getVideos());
