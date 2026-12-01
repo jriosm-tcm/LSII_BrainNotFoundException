@@ -14,6 +14,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 import java.util.List;
 import java.util.Map;
+import java.util.HashMap;
 
 @RestController
 @RequestMapping("/api/videos/{videoId}/comments")
@@ -37,6 +38,18 @@ public class CommentsController {
             return ResponseEntity.badRequest().body(Map.of("error", "Replies cannot have nested replies"));
         return ResponseEntity.status(201).body(comments.save(new VideoComment(videoId,
                 authentication.getName(), input.content().trim(), commentId)));
+    }
+
+    @GetMapping("/likes")
+    public Map<Long, Long> likeCounts(@PathVariable String videoId) {
+        List<Long> ids = comments.findByVideoIdOrderByCreatedAtAsc(videoId).stream()
+                .map(VideoComment::getId).filter(java.util.Objects::nonNull).toList();
+        if (ids.isEmpty()) return Map.of();
+        Map<Long, Long> result = new HashMap<>();
+        for (Long id : ids) result.put(id, 0L);
+        for (Object[] row : likes.countAllByCommentIds(ids))
+            result.put(((Number) row[0]).longValue(), ((Number) row[1]).longValue());
+        return result;
     }
 
     @GetMapping("/{commentId}/likes")
