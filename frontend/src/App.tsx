@@ -219,7 +219,11 @@ function App() {
           {playbackError && <p role="alert">This video could not be played. Check the MP4 file and its codec.</p>}
           <h1 className="watch-title">{selected.title}</h1>
           <p className="watch-creator"><span className="creator-avatar">{selected.channel.slice(0, 1).toUpperCase()}</span>{selected.channel}</p>
+          <p className="video-category">Category: {selected.category || 'Other'}</p>
           <p className="watch-description">{selected.description}</p>
+          {(selected.tags ?? []).length > 0 && <div className="video-tags" aria-label="Video tags">
+            {(selected.tags ?? []).map(tag => <span className="video-tag" key={tag}>#{tag}</span>)}
+          </div>
           <VideoExtras video={selected} auth={auth} onUpdated={setSelected} />
         </section> : <>
           <div className="discover-heading"><div><span className="eyebrow">PROTUBE DISCOVER</span><h1>Explore videos<span className="heading-dot">.</span></h1><p>Watch what creators are sharing.</p></div><span className="live-pill"><span className="live-dot"/> DISCOVER</span></div>
