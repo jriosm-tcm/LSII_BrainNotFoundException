@@ -74,7 +74,7 @@ describe('typed API client contracts (US-01 to US-11)', () => {
     expect(api.get).toHaveBeenCalledWith('/profile/some%2Bperson%40example.com');
     getProfile(header);
     expect(api.get).toHaveBeenCalledWith('/profile/me', { headers: { Authorization: header } });
-    const data = { avatarUrl: '', description: 'My bio' };
+    const data = { description: 'My bio' };
     updateProfile(data, header);
     expect(api.put).toHaveBeenCalledWith('/profile/me', data, {
       headers: { Authorization: header },
