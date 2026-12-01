@@ -64,7 +64,7 @@ test('MVP: register, upload, watch, search, comment, reply, and owner restrictio
   // A fresh tab is anonymous; public video routes must remain accessible.
   const anonymous = await page.context().browser()!.newContext();
   const anonymousPage = await anonymous.newPage();
-  await anonymousPage.goto('/watch/' + id);
+  await anonymousPage.goto((process.env.E2E_BASE_URL || 'http://127.0.0.1:8080') + '/watch/' + id);
   await expect(anonymousPage.getByRole('heading', { name: videoTitle })).toBeVisible();
   await anonymous.close();
 
