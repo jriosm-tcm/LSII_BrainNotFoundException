@@ -3,6 +3,7 @@ import axios from 'axios';
 import './App.css';
 import { ProfileEditor } from './components/ProfileEditor';
 import { CreatorStudio } from './components/CreatorStudio';
+import { PublicProfile } from './components/PublicProfile';
 import { VideoExtras } from './components/VideoExtras';
 import { useAllVideos } from './useAllVideos';
 import type { Video, Auth } from './types';
@@ -14,8 +15,9 @@ import { getProfile } from './api/profile';
 const mediaUrl = (path: string) => path ? new URL(path, new URL(getEnv().MEDIA_BASE_URL + '/', window.location.origin)).toString() : '';
 
 function App() {
+  const [route, setRoute] = useState(window.location.pathname);
   const [query, setQuery] = useState('');
-  const { loading, message, value } = useAllVideos(query);
+  const { loading, message, value } = useAllVideos(route.startsWith('/watch/') ? '' : query);
   const [selected, setSelected] = useState<Video | null>(null);
   const [playbackError, setPlaybackError] = useState(false);
   const [brokenThumbnails, setBrokenThumbnails] = useState<string[]>([]);
@@ -34,8 +36,13 @@ function App() {
     return () => { active = false; };
   }, [auth]);
   const [authMessage, setAuthMessage] = useState('');
-  const [route, setRoute] = useState(window.location.pathname);
   const registerMode = route === '/register';
+  const privateRoute = ['/profile', '/upload', '/my-videos', '/studio'].includes(route);
+  const watchId = route.startsWith('/watch/') ? route.slice('/watch/'.length) : null;
+  const watchedVideo = watchId
+    ? (selected?.id === watchId ? selected : value.find(video => video.id === watchId) ?? null)
+    : null;
+  const profileEmail = route.startsWith('/users/') ? route.slice('/users/'.length) : null;
   const navigate = (path: string) => { window.history.pushState({}, '', path); setRoute(path); setAuthMessage('');  };
   useEffect(() => { const onPopState = () => setRoute(window.location.pathname); window.addEventListener('popstate', onPopState); return () => window.removeEventListener('popstate', onPopState); }, []);
   const [uploadTitle, setUploadTitle] = useState('');
@@ -62,7 +69,7 @@ function App() {
       const response = await getCurrentUser(header);
       setAuth({ email: response.data.email, header });
       setPassword('');
-      navigate('/');
+      navigate(privateRoute ? route : '/');
     } catch (error) {
       setAuthMessage(axios.isAxiosError(error)
         ? (error.response?.data?.error || (error.response?.status === 401 ? 'Invalid email or password' : 'Unable to authenticate'))
@@ -104,16 +111,22 @@ function App() {
     void trackVideoOpen(video.id).catch(() => {});
     setPlaybackError(false);
     setSelected(video);
+    navigate('/watch/' + encodeURIComponent(video.id));
   };
 
-  if (route === '/login' || route === '/register') return <main className="auth-page">
+  const openProfile = (creator: string) => {
+    setSelected(null);
+    navigate('/users/' + encodeURIComponent(creator));
+  };
+
+  if (route === '/login' || route === '/register' || (privateRoute && !auth)) return <main className="auth-page">
     <header className="auth-topbar"><button type="button" className="brand" onClick={() => navigate('/')}>
       <span className="brand-symbol">▶</span><span>Pro<span className="brand-accent">Tube</span></span>
     </button><button type="button" className="back-button" onClick={() => navigate('/')}>← Back to videos</button></header>
     <section className="auth-card" aria-label={registerMode ? 'Registration' : 'Login'}>
       <span className="eyebrow">WELCOME TO PROTUBE</span>
       <h1>{registerMode ? 'Create your account' : 'Welcome back'}</h1>
-      <p>{registerMode ? 'Join ProTube and start sharing your videos.' : 'Log in to your account to continue.'}</p>
+      <p>{registerMode ? 'Join ProTube and start sharing your videos.' : privateRoute ? 'Log in to continue to your private page.' : 'Log in to your account to continue.'}</p>
       <form onSubmit={authenticate} className="auth-form">
         <label htmlFor="auth-email">Email address</label>
         <input id="auth-email" type="email" placeholder="you@example.com" autoComplete="username"
@@ -160,6 +173,7 @@ function App() {
       </aside>
       <div className="content-area">
         {route === '/studio' && auth && <CreatorStudio auth={auth} />}
+        {profileEmail && <PublicProfile email={decodeURIComponent(profileEmail)} onWatch={openVideo} />}
         {route === '/profile' && auth && <section className="dashboard-page">
           <span className="eyebrow">YOUR SPACE</span><h1>My profile</h1>
           <p className="dashboard-subtitle">Manage your public profile and picture.</p>
@@ -200,7 +214,7 @@ function App() {
           {!myVideosMessage && myVideos.length === 0 && <p className="empty-state">You haven't uploaded any videos yet.</p>}
           <section className="video-grid">
             {myVideos.map(video => <button type="button" className="video-card" key={video.id}
-              onClick={() => { setSelected(video); navigate('/'); }}>
+              onClick={() => openVideo(video)}>
               {video.thumbnailUrl ? <img src={mediaUrl(video.thumbnailUrl)} alt="" /> : <div className="placeholder">▶</div>}
               <div className="video-card-info"><span className="creator-avatar">{video.channel[0]?.toUpperCase()}</span>
                 <div className="video-card-text"><strong>{video.title}</strong><span>{video.channel}</span></div></div>
@@ -208,24 +222,30 @@ function App() {
           </section>
           <button type="button" className="studio-link" onClick={() => navigate('/upload')}>＋ Upload another video</button>
         </section>}
-        {route === '/' && <>
+        {(route === '/' || watchId !== null) && <>
         {loading === 'loading' && <p className="loading-state">Loading videos...</p>}
         {loading === 'error' && <p role="alert">{message}</p>}
-        {loading === 'success' && value.length === 0 && !query.trim() && <p className="empty-state">No videos yet. Upload your first video to get started.</p>}
-        {selected ? <section className="player-section">
-          <button type="button" className="back-button" onClick={() => setSelected(null)}>← Back to explore</button>
-          <video key={selected.id} controls autoPlay poster={mediaUrl(selected.thumbnailUrl)}
-            src={mediaUrl(selected.videoUrl)} onError={() => setPlaybackError(true)} />
+        {route === '/' && loading === 'success' && value.length === 0 && !query.trim() && <p className="empty-state">No videos yet. Upload your first video to get started.</p>}
+        {watchId !== null && loading === 'success' && !watchedVideo && <section className="dashboard-page not-found-page">
+          <h1>Video not found</h1>
+          <p className="dashboard-subtitle">This video does not exist or is no longer available.</p>
+          <button type="button" className="studio-link" onClick={() => navigate('/')}>← Back to explore</button>
+        </section>}
+        {watchId !== null && watchedVideo ? <section className="player-section">
+          <button type="button" className="back-button" onClick={() => { setSelected(null); navigate('/'); }}>← Back to explore</button>
+          <video key={watchedVideo.id} controls autoPlay poster={mediaUrl(watchedVideo.thumbnailUrl)}
+            src={mediaUrl(watchedVideo.videoUrl)} onError={() => setPlaybackError(true)} />
           {playbackError && <p role="alert">This video could not be played. Check the MP4 file and its codec.</p>}
-          <h1 className="watch-title">{selected.title}</h1>
-          <p className="watch-creator"><span className="creator-avatar">{selected.channel.slice(0, 1).toUpperCase()}</span>{selected.channel}</p>
-          <p className="video-category">Category: {selected.category || 'Other'}</p>
-          <p className="watch-description">{selected.description}</p>
-          {(selected.tags ?? []).length > 0 && <div className="video-tags" aria-label="Video tags">
-            {(selected.tags ?? []).map(tag => <span className="video-tag" key={tag}>#{tag}</span>)}
+          <h1 className="watch-title">{watchedVideo.title}</h1>
+          <p className="watch-creator"><span className="creator-avatar">{watchedVideo.channel.slice(0, 1).toUpperCase()}</span>
+            <button type="button" className="creator-link" onClick={() => openProfile(watchedVideo.channel)}>{watchedVideo.channel}</button></p>
+          <p className="video-category">Category: {watchedVideo.category || 'Other'}</p>
+          <p className="watch-description">{watchedVideo.description}</p>
+          {(watchedVideo.tags ?? []).length > 0 && <div className="video-tags" aria-label="Video tags">
+            {(watchedVideo.tags ?? []).map(tag => <span className="video-tag" key={tag}>#{tag}</span>)}
           </div>
-          <VideoExtras video={selected} auth={auth} onUpdated={setSelected} />
-        </section> : <>
+          <VideoExtras video={watchedVideo} auth={auth} onUpdated={setSelected} onOpenProfile={openProfile} />
+        </section> : route === '/' ? <>
           <div className="discover-heading"><div><span className="eyebrow">PROTUBE DISCOVER</span><h1>Explore videos<span className="heading-dot">.</span></h1><p>Watch what creators are sharing.</p></div><span className="live-pill"><span className="live-dot"/> DISCOVER</span></div>
           <div className="catalog-toolbar"><span className="section-title">Latest uploads</span><p>{value.length} {value.length === 1 ? 'video' : 'videos'}</p></div>
           {loading === 'success' && query.trim() && value.length === 0 && <p className="empty-state">No videos match your search. Try a different term.</p>}
@@ -240,6 +260,10 @@ function App() {
           </section>
         </>}
         </>}
+        {!['/', '/profile', '/upload', '/my-videos', '/studio'].includes(route) && watchId === null && profileEmail === null && <section className="dashboard-page not-found-page">
+          <h1>Page not found</h1><p className="dashboard-subtitle">The page you requested does not exist.</p>
+          <button type="button" className="studio-link" onClick={() => navigate('/')}>← Back to explore</button>
+        </section>}
       </div>
     </div>
   </main>;
