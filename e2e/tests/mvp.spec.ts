@@ -58,6 +58,13 @@ test('MVP: register, upload, watch, search, comment, reply, and owner restrictio
   expect(uploaded?.tags).toEqual(['e2e', 'automation']);
   const id = uploaded!.id;
 
+  const catalogResponse = await request.get('/api/videos');
+  expect(catalogResponse.ok()).toBeTruthy();
+  const catalog = await catalogResponse.json() as { id: string; channel: string }[];
+  const published = catalog.find(video => video.id === id);
+  expect(published?.channel).toBe(creatorHandle);
+  expect(JSON.stringify(published)).not.toContain(owner);
+
   const mediaResponse = await request.get('/media/' + id + '.mp4');
   expect(mediaResponse.ok()).toBeTruthy();
   expect((await mediaResponse.body()).length).toBeGreaterThan(0);
@@ -89,6 +96,12 @@ test('MVP: register, upload, watch, search, comment, reply, and owner restrictio
   await page.getByLabel('Write a comment').fill(comment);
   await page.getByRole('button', { name: 'Post comment' }).click();
   await expect(page.getByText(comment)).toBeVisible();
+  const publicComments = await request.get('/api/videos/' + id + '/comments');
+  expect(publicComments.ok()).toBeTruthy();
+  const publishedComments = await publicComments.json() as { author: string; content: string }[];
+  expect(publishedComments.find(entry => entry.content === comment)?.author).toBe(creatorHandle);
+  expect(JSON.stringify(publishedComments)).not.toContain(owner);
+
   await page.getByRole('button', { name: 'Reply', exact: true }).first().click();
   const reply = 'Automatic reply ' + Date.now().toString(36);
   await page.getByLabel('Reply to ' + creatorHandle).fill(reply);
