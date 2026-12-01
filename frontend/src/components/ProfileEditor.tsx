@@ -29,7 +29,7 @@ export function ProfileEditor({ auth, onAvatarChange }: { auth: Auth; onAvatarCh
         setAvatarUrl(nextAvatar);
         setFile(null);
       }
-      await updateProfile({ description, avatarUrl: nextAvatar }, auth.header);
+      await updateProfile({ description }, auth.header);
       onAvatarChange?.(nextAvatar);
       setMessage('Profile saved successfully');
     } catch { setMessage('Could not save profile. Use a PNG or JPEG under 2 MB.'); }
