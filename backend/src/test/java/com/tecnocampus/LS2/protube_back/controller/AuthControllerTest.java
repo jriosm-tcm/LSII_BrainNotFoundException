@@ -4,11 +4,33 @@ import com.tecnocampus.LS2.protube_back.services.AuthService;
 import com.tecnocampus.LS2.protube_back.users.UserRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.Authentication;
+import java.util.Map;
+import java.util.Optional;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 class AuthControllerTest {
+    @Test
+    void registrationRespondsCreated() {
+        AuthService service = mock(AuthService.class);
+        when(service.register("person@example.com", "password123"))
+                .thenReturn(Optional.of("person@example.com"));
+        var result = new AuthController(service)
+                .register(new AuthController.Registration("person@example.com", "password123"));
+        assertEquals(201, result.getStatusCode().value());
+        assertEquals(Map.of("email", "person@example.com"), result.getBody());
+    }
+
+    @Test
+    void meReturnsAuthenticatedEmail() {
+        AuthService service = mock(AuthService.class);
+        Authentication user = mock(Authentication.class);
+        when(user.getName()).thenReturn("person@example.com");
+        assertEquals(Map.of("email", "person@example.com"), new AuthController(service).me(user));
+    }
+
     @Test void duplicateEmailIsRejected() {
         UserRepository repository = mock(UserRepository.class);
         when(repository.existsByEmailIgnoreCase("test@example.com")).thenReturn(true);
