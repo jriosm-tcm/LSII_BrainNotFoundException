@@ -275,14 +275,12 @@ public class VideoService {
     private int relevance(Map<String, Object> video, String term) {
         String title = String.valueOf(video.get("title")).toLowerCase(Locale.ROOT);
         String description = String.valueOf(video.get("description")).toLowerCase(Locale.ROOT);
-        String channel = String.valueOf(video.get("channel")).toLowerCase(Locale.ROOT);
         String category = String.valueOf(video.get("category")).toLowerCase(Locale.ROOT);
         String tags = String.valueOf(video.get("tags")).toLowerCase(Locale.ROOT);
         if (title.equals(term)) return 4;
         if (title.startsWith(term)) return 3;
         if (title.contains(term)) return 2;
-        return description.contains(term) || channel.contains(term)
-                || category.contains(term) || tags.contains(term) ? 1 : 0;
+        return description.contains(term) || category.contains(term) || tags.contains(term) ? 1 : 0;
     }
 
     public List<Map<String, Object>> getVideos() {
