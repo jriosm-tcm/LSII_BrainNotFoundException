@@ -32,12 +32,12 @@ class VideoServiceTest {
     @BeforeEach
     void init() {
         VideoMetadataRepository repository = mock(VideoMetadataRepository.class);
-        when(repository.findAll()).thenAnswer(invocation -> new ArrayList<>(database.values()));
-        when(repository.existsById(any(String.class)))
+        lenient().when(repository.findAll()).thenAnswer(invocation -> new ArrayList<>(database.values()));
+        lenient().when(repository.existsById(any(String.class)))
                 .thenAnswer(invocation -> database.containsKey(invocation.getArgument(0)));
-        when(repository.findById(any(String.class)))
+        lenient().when(repository.findById(any(String.class)))
                 .thenAnswer(invocation -> Optional.ofNullable(database.get(invocation.getArgument(0))));
-        when(repository.saveAndFlush(any(VideoMetadata.class))).thenAnswer(invocation -> {
+        lenient().when(repository.saveAndFlush(any(VideoMetadata.class))).thenAnswer(invocation -> {
             VideoMetadata metadata = invocation.getArgument(0);
             database.put(metadata.getId(), metadata);
             return metadata;
