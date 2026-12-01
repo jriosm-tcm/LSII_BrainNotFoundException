@@ -3,7 +3,6 @@ import axios from 'axios';
 import type { Auth, Video } from '../types';
 import { editVideo, getCreatorVideoStats, getMyVideos, uploadVideoThumbnail } from '../api/videos';
 import type { CreatorVideoStats } from '../api/videos';
-import { getEnv } from '../utils/Env';
 
 const mediaUrl = (path: string) => path ? new URL(path, window.location.origin).toString() : '';
 const errorMessage = (error: unknown, fallback: string) =>
