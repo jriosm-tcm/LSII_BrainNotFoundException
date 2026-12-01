@@ -244,7 +244,7 @@ function App() {
           <p className="watch-description">{watchedVideo.description}</p>
           {(watchedVideo.tags ?? []).length > 0 && <div className="video-tags" aria-label="Video tags">
             {(watchedVideo.tags ?? []).map(tag => <span className="video-tag" key={tag}>#{tag}</span>)}
-          </div>
+          </div>}
           <VideoExtras video={watchedVideo} auth={auth} onUpdated={setSelected} onOpenProfile={openProfile} />
         </section> : route === '/' ? <>
           <div className="discover-heading"><div><span className="eyebrow">PROTUBE DISCOVER</span><h1>Explore videos<span className="heading-dot">.</span></h1><p>Watch what creators are sharing.</p></div><span className="live-pill"><span className="live-dot"/> DISCOVER</span></div>
@@ -259,7 +259,7 @@ function App() {
               <div className="video-card-info"><span className="creator-avatar">{video.channel.slice(0, 1).toUpperCase()}</span><div className="video-card-text"><strong>{video.title}</strong><span>{video.channel}</span></div></div>
             </button>)}
           </section>
-        </>}
+        </> : null}
         </>}
         {!['/', '/profile', '/upload', '/my-videos', '/studio'].includes(route) && watchId === null && profileEmail === null && <section className="dashboard-page not-found-page">
           <h1>Page not found</h1><p className="dashboard-subtitle">The page you requested does not exist.</p>
