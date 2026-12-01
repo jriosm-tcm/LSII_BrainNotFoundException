@@ -24,8 +24,8 @@ public class ProfileController {
         this.avatars = avatars;
     }
 
-    public record ProfileUpdate(@Size(max = 500) String description,
-                                @Size(max = 500) String avatarUrl) {}
+    // The avatar is managed exclusively through the validated upload endpoint.
+    public record ProfileUpdate(@Size(max = 500) String description) {}
 
     @GetMapping("/me")
     public ResponseEntity<?> mine(Authentication authentication) {
@@ -36,7 +36,7 @@ public class ProfileController {
 
     @PutMapping("/me")
     public ResponseEntity<?> update(@Valid @RequestBody ProfileUpdate input, Authentication authentication) {
-        return profiles.update(authentication.getName(), input.description(), input.avatarUrl())
+        return profiles.update(authentication.getName(), input.description())
                 .<ResponseEntity<?>>map(ResponseEntity::ok)
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
