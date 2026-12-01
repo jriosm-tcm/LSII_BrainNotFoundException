@@ -28,7 +28,7 @@ public class CommentLikesController {
     }
 
     @PostMapping
-    @SecurityRequirement(name = "basicAuth")
+    @SecurityRequirement(name = "bearerAuth")
     public ResponseEntity<CommentLikeResult> toggleLike(@PathVariable("videoId") Long videoId, @PathVariable("commentId") Long commentId, Authentication authentication) {
         return ResponseEntity.of(
                 likesUseCase.toggleLike(videoId, commentId, authentication.getName())

@@ -36,10 +36,10 @@ const VideosPage = () => {
         <span className="eyebrow">PROTUBE DISCOVER</span>
 
         <h1>
-          Explora vídeos<span className="heading-dot">.</span>
+          Explora vídeos<span className="heading-dot"></span>
         </h1>
 
-        <p>Descubre lo que comparten los creadores.</p>
+        <p>Descubre lo que comparten los creadores</p>
       </div>
       <div className="search-toolbar">
         <img src="/protube-logo-removebg-preview.png" alt="ProTube" className="search-logo" />

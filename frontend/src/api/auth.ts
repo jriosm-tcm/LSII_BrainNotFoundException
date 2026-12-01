@@ -4,30 +4,28 @@ import { getEnv } from '../utils/Env';
 export type AuthSession = {
   email: string;
   authorization: string;
+  expiresAt: string;
 };
 
-type CurrentUserResponse = {
+type LoginResponse = {
   email: string;
+  accessToken: string;
+  expiresAt: string;
 };
 
 export async function login(email: string, password: string): Promise<AuthSession> {
-  const bytes = new TextEncoder().encode(`${email}:${password}`);
-
-  const credentials = Array.from(bytes, (byte) => String.fromCharCode(byte)).join('');
-
-  const authorization = `Basic ${btoa(credentials)}`;
-
-  const response = await axios.get<CurrentUserResponse>(`${getEnv().API_BASE_URL}/auth/me`, {
-    headers: {
-      Authorization: authorization,
-    },
+  const response = await axios.post<LoginResponse>(`${getEnv().API_BASE_URL}/auth/login`, {
+    email: email.trim(),
+    password,
   });
 
   return {
     email: response.data.email,
-    authorization,
+    authorization: `Bearer ${response.data.accessToken}`,
+    expiresAt: response.data.expiresAt,
   };
 }
+
 export type RegisterData = {
   username: string;
   email: string;

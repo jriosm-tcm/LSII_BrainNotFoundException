@@ -16,6 +16,27 @@ function App() {
   const [headerAvatar, setHeaderAvatar] = useState<string | null>(null);
 
   useEffect(() => {
+    if (!session) {
+      return;
+    }
+
+    const remainingTime = Date.parse(session.expiresAt) - Date.now();
+
+    if (!Number.isFinite(remainingTime) || remainingTime <= 0) {
+      setSession(null);
+      return;
+    }
+
+    const timeout = window.setTimeout(() => {
+      setSession(null);
+    }, remainingTime);
+
+    return () => {
+      window.clearTimeout(timeout);
+    };
+  }, [session]);
+
+  useEffect(() => {
     setHeaderAvatar(null);
 
     if (!session) {

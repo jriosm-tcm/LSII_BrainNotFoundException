@@ -37,7 +37,7 @@ public class CommentsController {
     }
 
     @PostMapping
-    @SecurityRequirement(name = "basicAuth")
+    @SecurityRequirement(name = "bearerAuth")
     public ResponseEntity<CommentResult> createComment(
             @PathVariable("videoId") Long videoId,
             @Valid @RequestBody CreateCommentCommand command,
@@ -55,7 +55,7 @@ public class CommentsController {
     }
 
     @PostMapping("/{commentId}/replies")
-    @SecurityRequirement(name = "basicAuth")
+    @SecurityRequirement(name = "bearerAuth")
     public ResponseEntity<CommentResult> createReply(@PathVariable("videoId") Long videoId, @PathVariable("commentId") Long commentId, @Valid @RequestBody CreateCommentCommand command,
             Authentication authentication
     ) {

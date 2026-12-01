@@ -3,17 +3,23 @@ services:
     image: postgres:16
     container_name: postgres_db
     restart: always
+
     environment:
       POSTGRES_USER: ${ENV_PROTUBE_DB_USER}
       POSTGRES_PASSWORD: ${ENV_PROTUBE_DB_PASS}
       POSTGRES_DB: ${ENV_PROTUBE_DB}
+
     ports:
       - "5432:5432"
+
     volumes:
       - postgres_data:/var/lib/postgresql/data
       - ./backend/src/main/resources/init.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      test:
+        - CMD-SHELL
+        - pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}
       interval: 10s
       timeout: 5s
       retries: 5
@@ -22,27 +28,46 @@ services:
   backend:
     image: maven:3.9-amazoncorretto-21
     working_dir: /app/backend
-    command: ["mvn", "-Pprod", "spring-boot:run", "-f", "pom.xml"]
+
+    command:
+      - /bin/sh
+      - -ec
+      - |
+        if [ -z "$$ENV_PROTUBE_JWT_SECRET" ]; then
+          if [ ! -s /run/protube-keys/jwt.secret ]; then
+            (umask 077; head -c 32 /dev/urandom | base64 > /run/protube-keys/jwt.secret)
+          fi
+          export ENV_PROTUBE_JWT_SECRET="$$(cat /run/protube-keys/jwt.secret)"
+        fi
+        exec mvn -Pprod spring-boot:run -f pom.xml
+
     depends_on:
-       db:
-         condition: service_healthy
+      db:
+        condition: service_healthy
+
     environment:
       ENV_PROTUBE_STORE_DIR: /store
       ENV_PROTUBE_DB_HOST: db
       ENV_PROTUBE_DB: ${ENV_PROTUBE_DB}
       ENV_PROTUBE_DB_USER: ${ENV_PROTUBE_DB_USER}
       ENV_PROTUBE_DB_PASS: ${ENV_PROTUBE_DB_PASS}
+      ENV_PROTUBE_JWT_SECRET: ${ENV_PROTUBE_JWT_SECRET:-}
       ENV_PROTUBE_GOOGLE_CLIENT_ID: ${ENV_PROTUBE_GOOGLE_CLIENT_ID:-}
       ENV_PROTUBE_GOOGLE_CLIENT_SECRET: ${ENV_PROTUBE_GOOGLE_CLIENT_SECRET:-}
+
     ports:
       - "8080:8080"
+
     volumes:
       - type: bind
         source: .
         target: /app
+
       - backend_target:/app/backend/target
       - frontend_node_modules:/app/frontend/node_modules
       - maven_repo:/root/.m2
+      - jwt_keys:/run/protube-keys
+
       - type: bind
         source: ${ENV_PROTUBE_STORE_DIR:-./store}
         target: /store
@@ -53,3 +78,4 @@ volumes:
   backend_target:
   frontend_node_modules:
   maven_repo:
+  jwt_keys:

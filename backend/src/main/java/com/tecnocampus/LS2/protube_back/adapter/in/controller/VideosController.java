@@ -36,7 +36,7 @@ public class VideosController {
     }
 
     @GetMapping("/mine")
-    @SecurityRequirement(name = "basicAuth")
+    @SecurityRequirement(name = "bearerAuth")
     public ResponseEntity<List<VideoDTO>> getMyVideos(Authentication authentication) {
         List<VideoDTO> videos = videoUseCase
                 .getMyVideos(authentication.getName())
@@ -63,7 +63,7 @@ public class VideosController {
     }
 
     @PutMapping("/{id}/metadata")
-    @SecurityRequirement(name = "basicAuth")
+    @SecurityRequirement(name = "bearerAuth")
     public ResponseEntity<VideoDTO> updateMetadata(@PathVariable("id") Long id, @Valid @RequestBody UpdateVideoMetadataCommand command, Authentication authentication) {
         return ResponseEntity.of(videoUseCase.updateMetadata(id, authentication.getName(), command).map(this::toDto));
     }

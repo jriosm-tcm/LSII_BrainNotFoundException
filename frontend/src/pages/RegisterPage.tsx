@@ -151,13 +151,13 @@ function RegisterPage({ onLogin }: RegisterPageProps) {
               aria-describedby="register-password-help"
               value={password}
               onChange={(event) => setPassword(event.target.value)}
-              minLength={15}
+              minLength={8}
               disabled={submitting}
               required
             />
 
             <p id="register-password-help" className="form-text">
-              Utiliza al menos 15 caracteres.
+              Utiliza al menos 8 caracteres.
             </p>
           </div>
 
