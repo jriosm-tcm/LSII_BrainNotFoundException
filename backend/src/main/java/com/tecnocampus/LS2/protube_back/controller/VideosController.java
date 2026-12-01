@@ -63,6 +63,21 @@ public class VideosController {
         }
     }
 
+    @PostMapping(value = "/{id}/thumbnail", consumes = "multipart/form-data")
+    public ResponseEntity<?> thumbnail(@PathVariable String id,
+                                       @RequestPart("file") MultipartFile file,
+                                       Authentication authentication) throws IOException {
+        try {
+            return ResponseEntity.ok(videoService.replaceThumbnail(id, authentication.getName(), file));
+        } catch (FileNotFoundException ex) {
+            return ResponseEntity.notFound().build();
+        } catch (AccessDeniedException ex) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(java.util.Map.of("error", ex.getMessage()));
+        } catch (IllegalArgumentException ex) {
+            return ResponseEntity.badRequest().body(java.util.Map.of("error", ex.getMessage()));
+        }
+    }
+
     @GetMapping("/mine")
     public ResponseEntity<List<java.util.Map<String, Object>>> myVideos(Authentication authentication) {
         return ResponseEntity.ok(videoService.getVideosByOwner(authentication.getName()));
