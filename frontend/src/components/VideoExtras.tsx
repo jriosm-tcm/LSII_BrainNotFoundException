@@ -3,7 +3,9 @@ import { getComments, postComment as createComment, postReply, getLikes, toggleL
 import { getVideoStats, editVideo } from '../api/videos';
 import type { Auth, Video, VideoComment as Comment, VideoStats } from '../types';
 
-export function VideoExtras({ video, auth, onUpdated }: { video: Video; auth: Auth | null; onUpdated: (video: Video) => void }) {
+export function VideoExtras({ video, auth, onUpdated, onOpenProfile }: {
+  video: Video; auth: Auth | null; onUpdated: (video: Video) => void; onOpenProfile?: (email: string) => void
+}) {
   const [comments, setComments] = useState<Comment[]>([]);
   const [content, setContent] = useState('');
   const [replyTo, setReplyTo] = useState<number | null>(null);
@@ -14,6 +16,7 @@ export function VideoExtras({ video, auth, onUpdated }: { video: Video; auth: Au
   const [title, setTitle] = useState(video.title);
   const [description, setDescription] = useState(video.description);
   const [editing, setEditing] = useState(false);
+  const [commentsLoading, setCommentsLoading] = useState(true);
 
   useEffect(() => {
     setTitle(video.title);
@@ -22,9 +25,11 @@ export function VideoExtras({ video, auth, onUpdated }: { video: Video; auth: Au
 
   useEffect(() => {
     let active = true;
+    setComments([]);
+    setCommentsLoading(true);
     getComments(video.id)
-      .then(response => { if (active) setComments(response.data); })
-      .catch(() => { if (active) setMessage('Could not load comments'); });
+      .then(response => { if (active) { setComments(response.data); setCommentsLoading(false); } })
+      .catch(() => { if (active) { setMessage('Could not load comments'); setCommentsLoading(false); } });
     getVideoStats(video.id)
       .then(response => { if (active) setStats(response.data); }).catch(() => {});
     return () => { active = false; };
@@ -89,21 +94,43 @@ export function VideoExtras({ video, auth, onUpdated }: { video: Video; auth: Au
     </>}
     {stats && <p>{stats.views} views · {stats.comments} comments</p>}
     <h3>Comments ({comments.length})</h3>
-    {comments.map(comment => <article key={comment.id} className="comment">
-      <strong>{comment.author}</strong>
-      <p>{comment.content}</p>
-      {comment.parentId !== null && <small>Reply to comment #{comment.parentId}</small>}
-      <div className="comment-actions">
-        <button type="button" disabled={!auth} onClick={() => toggleLike(comment.id)}>Like ({likes[comment.id] ?? 0})</button>
-        {auth && <button type="button" onClick={() => setReplyTo(comment.id)}>Reply</button>}
-      </div>
-    </article>)}
-    {auth && replyTo !== null && <form onSubmit={reply}>
-      <label>Reply to comment #{replyTo}</label>
-      <textarea required maxLength={2000} value={replyText} onChange={e => setReplyText(e.target.value)} />
-      <button type="submit">Send reply</button>
-      <button type="button" onClick={() => setReplyTo(null)}>Cancel</button>
-    </form>}
+    {commentsLoading && <p className="studio-note">Loading comments...</p>}
+    {(() => {
+      const byParent = new Map<number, Comment[]>();
+      const ids = new Set(comments.map(comment => comment.id));
+      for (const comment of comments) {
+        const parent = comment.parentId !== null && comment.parentId !== comment.id && ids.has(comment.parentId)
+          ? comment.parentId : 0;
+        byParent.set(parent, [...(byParent.get(parent) ?? []), comment]);
+      }
+      const renderComment = (comment: Comment, depth: number, ancestors: Set<number>): React.ReactNode => {
+        if (ancestors.has(comment.id)) return null;
+        const path = new Set(ancestors);
+        path.add(comment.id);
+        return <article key={comment.id} className={depth ? 'comment comment-reply' : 'comment'}>
+          <div className="comment-content">
+            <button type="button" className="comment-author" onClick={() => onOpenProfile?.(comment.author)}>{comment.author}</button>
+            <p>{comment.content}</p>
+            <small>{new Date(comment.createdAt).toLocaleString()}</small>
+            <div className="comment-actions">
+              <button type="button" disabled={!auth} onClick={() => toggleLike(comment.id)}>Like ({likes[comment.id] ?? 0})</button>
+              {auth && <button type="button" onClick={() => { setReplyTo(comment.id); setReplyText(''); }}>Reply</button>}
+            </div>
+            {auth && replyTo === comment.id && <form onSubmit={reply} className="comment-reply-form">
+              <label htmlFor={'reply-' + comment.id}>Reply to {comment.author}</label>
+              <textarea id={'reply-' + comment.id} required maxLength={2000}
+                value={replyText} onChange={event => setReplyText(event.target.value)} />
+              <div className="comment-actions">
+                <button type="submit">Post reply</button>
+                <button type="button" onClick={() => setReplyTo(null)}>Cancel</button>
+              </div>
+            </form>}
+          </div>
+          {(byParent.get(comment.id) ?? []).map(child => renderComment(child, depth + 1, path))}
+        </article>;
+      };
+      return (byParent.get(0) ?? []).map(comment => renderComment(comment, 0, new Set<number>()));
+    })()}
     {auth ? <form onSubmit={postComment}>
       <textarea aria-label="Write a comment" placeholder="Write a comment..." required maxLength={2000}
         value={content} onChange={e => setContent(e.target.value)} />
