@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import axios from 'axios';
 import './App.css';
 import { ProfileEditor } from './components/ProfileEditor';
+import { CreatorStudio } from './components/CreatorStudio';
 import { VideoExtras } from './components/VideoExtras';
 import { useAllVideos } from './useAllVideos';
 import type { Video, Auth } from './types';
@@ -143,9 +144,11 @@ function App() {
         <button className="nav-item" type="button" onClick={() => navigate(auth ? '/profile' : '/login')}>◉ <span>My profile</span></button>
         <button className="nav-item" type="button" onClick={() => navigate(auth ? '/upload' : '/login')}>＋ <span>Upload video</span></button>
         <button className="nav-item" type="button" onClick={() => navigate(auth ? '/my-videos' : '/login')}>▣ <span>My videos</span></button>
+        <button className={route === '/studio' ? "nav-item active" : "nav-item"} type="button" onClick={() => navigate(auth ? '/studio' : '/login')}>▥ <span>ProTube Studio</span></button>
         <div className="sidebar-footer">ProTube · Video platform</div>
       </aside>
       <div className="content-area">
+        {route === '/studio' && auth && <CreatorStudio auth={auth} />}
         {route === '/profile' && auth && <section className="dashboard-page">
           <span className="eyebrow">YOUR SPACE</span><h1>My profile</h1>
           <p className="dashboard-subtitle">Manage your public profile and picture.</p>
