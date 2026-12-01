@@ -33,20 +33,21 @@ class ProfileServiceTest {
     }
 
     @Test
-    void updatesDescriptionAndAvatar() {
+    void updatesDescriptionWithoutReplacingAvatar() {
         AppUser user = new AppUser("creator@example.com", "hash");
+        user.setAvatarUrl("/api/profile/avatar/previous.png");
         when(users.findByEmailIgnoreCase("creator@example.com")).thenReturn(Optional.of(user));
         when(users.save(any(AppUser.class))).thenAnswer(invocation -> invocation.getArgument(0));
-        ProfileService.Profile profile = profiles.update("creator@example.com", "New bio", "/avatar.png").orElseThrow();
+        ProfileService.Profile profile = profiles.update("creator@example.com", "New bio").orElseThrow();
         assertEquals("New bio", profile.description());
-        assertEquals("/avatar.png", profile.avatarUrl());
+        assertEquals("/api/profile/avatar/previous.png", profile.avatarUrl());
         verify(users).save(user);
     }
 
     @Test
     void missingProfileReturnsEmptyWithoutWriting() {
         assertTrue(profiles.findByEmail("not-found@example.com").isEmpty());
-        assertTrue(profiles.update("not-found@example.com", "", "").isEmpty());
+        assertTrue(profiles.update("not-found@example.com", "").isEmpty());
         verify(users, never()).save(any(AppUser.class));
     }
 }
