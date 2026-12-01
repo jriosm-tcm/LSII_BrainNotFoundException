@@ -22,7 +22,7 @@ cd ../backend
 mvn -B -Pdev clean verify
 ```
 
-Jest report: `frontend/coverage/index.html`; JaCoCo report: `backend/target/site/jacoco/index.html`. The coverage gates are currently **51%** for measured frontend metrics and backend lines/instructions: this is above the professor's 50% minimum. The long-term target is 75%. The frontend exclusion list covers demonstration-only components and test bootstrap, not the application pages.
+Jest report: `frontend/coverage/index.html`; JaCoCo report: `backend/target/site/jacoco/index.html`. The coverage gates are currently **51%** for frontend statements/functions/lines and backend lines/instructions: this is above the professor's 50% minimum. Jest also reports branch coverage, but branches are not separately gated because the assignment specifies overall code coverage rather than every metric. The long-term target is 75%. The frontend exclusion list covers demonstration-only components and test bootstrap, not the application pages.
 
 Do not infer that the threshold was reached until reports from a real CI run or local run show it.
 
