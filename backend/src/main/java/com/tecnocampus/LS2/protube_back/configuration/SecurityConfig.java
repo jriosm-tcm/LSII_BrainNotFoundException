@@ -34,9 +34,9 @@ public class SecurityConfig {
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.POST, "/api/auth/register").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/profile/me", "/api/videos/mine").authenticated()
+                        .requestMatchers(HttpMethod.GET, "/api/profile/me", "/api/videos/mine", "/api/videos/*/stats/studio").authenticated()
                         .requestMatchers(HttpMethod.GET, "/api/profile/avatar/*").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/profile/me/avatar").authenticated()
+                        .requestMatchers(HttpMethod.POST, "/api/profile/me/avatar", "/api/videos/*/thumbnail").authenticated()
                         .requestMatchers(HttpMethod.GET, "/api/videos/**", "/media/**", "/api/profile/*").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/videos/*/comments", "/api/videos/*/comments/*/replies",
                                 "/api/videos/*/comments/*/likes").authenticated()
