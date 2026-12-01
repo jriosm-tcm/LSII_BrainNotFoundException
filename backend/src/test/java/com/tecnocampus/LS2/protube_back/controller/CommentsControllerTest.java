@@ -70,6 +70,15 @@ class CommentsControllerTest {
     }
 
     @Test
+    void rejectsReplyToAnotherReply() {
+        VideoComment reply = new VideoComment("7", "creator@example.com", "First reply", 3L);
+        when(comments.findById(12L)).thenReturn(Optional.of(reply));
+        var result = controller.reply("7", 12L, new CommentsController.ReplyInput("Nested"), auth);
+        assertEquals(400, result.getStatusCode().value());
+        verify(comments, never()).save(any(VideoComment.class));
+    }
+
+    @Test
     void countsAndTogglesLikesForCorrectComment() {
         VideoComment parent = new VideoComment("7", "creator@example.com", "Parent");
         when(comments.findById(12L)).thenReturn(Optional.of(parent));
