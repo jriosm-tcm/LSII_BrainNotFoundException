@@ -10,13 +10,24 @@ type VideoDetailPageProps = {
   session: AuthSession | null;
 };
 
+function formatInitialDescription(description: string): string {
+  return description
+      .replace(/\\+r\\+n/g, '\n')
+      .replace(/\\+[nr]/g, '\n')
+      .replace(/\\+"/g, '"')
+      .replace(/\r\n?/g, '\n')
+      .trim();
+}
+
 const VideoDetailPage = ({ session }: VideoDetailPageProps) => {
   const { id } = useParams();
   const [searchParams] = useSearchParams();
 
   const currentSearch = searchParams.toString();
 
-  const backToVideos = currentSearch ? `/videos?${currentSearch}` : '/videos';
+  const backToVideos = currentSearch
+      ? `/videos?${currentSearch}`
+      : '/videos';
 
   const { loading, message, value } = useAllVideos();
 
@@ -30,39 +41,77 @@ const VideoDetailPage = ({ session }: VideoDetailPageProps) => {
 
   if (loading === 'error') {
     return (
-      <div>
-        <h3>Error</h3>
-        <p>{message}</p>
-      </div>
+        <div>
+          <h3>Error</h3>
+          <p>{message}</p>
+        </div>
     );
   }
 
-  const video = value.find((currentVideo) => currentVideo.id === Number(id));
+  const video = value.find(
+      (currentVideo) => currentVideo.id === Number(id)
+  );
 
   if (!video) {
     return <div>Vídeo no encontrado</div>;
   }
 
+  const rawDescription = video.description ?? '';
+
+  const description =
+      video.authorName === null
+          ? formatInitialDescription(rawDescription)
+          : rawDescription.trim();
+
+  const paragraphs = description
+      ? description.split(/\n\s*\n/)
+      : [];
+
+  const descriptionTitleId = `video-description-title-${video.id}`;
+
   return (
-    <div className="video-detail-page">
-      <div className="video-detail">
-        <Link to={backToVideos} className="back-to-videos">
-          ← Volver a vídeos
-        </Link>
+      <div className="video-detail-page">
+        <div className="video-detail">
+          <Link to={backToVideos} className="back-to-videos">
+            ← Volver a vídeos
+          </Link>
 
-        <h1>{video.title}</h1>
+          <h1>{video.title}</h1>
 
-        <p className="small mb-3">
-          {video.authorName ? `Subido por ${video.authorName}` : 'Vídeo del catálogo inicial'}
-        </p>
+          <p className="small mb-3">
+            {video.authorName
+                ? `Subido por ${video.authorName}`
+                : 'Vídeo del catálogo inicial'}
+          </p>
 
-        <VideoPlayer key={video.id} video={video} />
+          <VideoPlayer key={video.id} video={video} />
 
-        <p className="video-description">{video.description}</p>
+          <section
+              className="video-description"
+              aria-labelledby={descriptionTitleId}
+          >
+            <h2 id={descriptionTitleId}>Descripción</h2>
 
-        <VideoComments key={`${video.id}:${session?.email ?? 'guest'}`} videoId={video.id} session={session} />
+            {paragraphs.length > 0 ? (
+                paragraphs.map((paragraph, index) => (
+                    <p key={`${video.id}:${index}`}>
+                      {paragraph}
+                    </p>
+                ))
+            ) : (
+                <p className="description-empty">
+                  Este vídeo no tiene descripción.
+                </p>
+            )}
+          </section>
+
+          <VideoComments
+              key={`${video.id}:${session?.email ?? 'guest'}`}
+              videoId={video.id}
+              session={session}
+          />
+        </div>
       </div>
-    </div>
   );
 };
 

@@ -4,12 +4,12 @@
     z-index: 20;
 
     display: grid;
-    grid-template-columns: auto minmax(240px, 530px) auto;
+    grid-template-columns: auto minmax(320px, 760px) auto;
     align-items: center;
     justify-content: space-between;
-    gap: 18px;
+    gap: 24px;
 
-    min-height: 76px;
+    min-height: 84px;
     padding: 16px 28px;
 
     background: rgba(14, 14, 15, 0.96);
@@ -17,6 +17,7 @@
     border-bottom: 1px solid #242426;
 }
 
+/* Marca */
 .header-brand {
     display: inline-flex;
     align-items: center;
@@ -51,6 +52,62 @@
     color: var(--pt-accent);
 }
 
+/* Buscador: estos estilos se aplican en todos los tamaños */
+.header-search {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+
+    width: 100%;
+    min-width: 0;
+    margin: 0;
+}
+
+.header-search input {
+    flex: 1;
+    min-width: 0;
+    height: 52px;
+    padding: 0 20px;
+
+    background: #19191c;
+    color: var(--pt-text);
+    border: 1px solid #3a3a40;
+    border-radius: 16px;
+
+    font: inherit;
+    font-size: 16px;
+
+    transition:
+            border-color 0.15s ease,
+            box-shadow 0.15s ease;
+}
+
+.header-search input::placeholder {
+    color: #9999a3;
+}
+
+.header-search input:hover {
+    border-color: #585861;
+}
+
+.header-search input:focus {
+    border-color: var(--pt-accent);
+    box-shadow: 0 0 0 3px rgb(83 252 24 / 12%);
+}
+
+.site-header .header-search .btn {
+    flex-shrink: 0;
+
+    min-width: 100px;
+    height: 52px;
+    padding: 0 24px;
+
+    border-radius: 16px;
+    font-size: 15px;
+    font-weight: 700;
+}
+
+/* Cuenta y navegación */
 .header-actions {
     display: flex;
     align-items: center;
@@ -90,6 +147,7 @@
     font-weight: 800;
 }
 
+/* Distribución en pantallas medianas */
 @media (max-width: 1200px) {
     .site-header {
         grid-template-columns: auto minmax(0, 1fr);
@@ -101,10 +159,12 @@
     }
 }
 
+/* Distribución en móviles */
 @media (max-width: 650px) {
     .site-header {
         grid-template-columns: minmax(0, 1fr);
-        padding: 12px 16px;
+        gap: 16px;
+        padding: 16px;
     }
 
     .header-brand {
@@ -114,44 +174,21 @@
     .site-header .header-search {
         grid-column: 1;
         grid-row: 2;
+        gap: 10px;
+    }
+
+    .header-search input {
+        padding: 0 14px;
+    }
+
+    .site-header .header-search .btn {
+        min-width: 84px;
+        padding: 0 16px;
     }
 
     .header-actions {
         grid-column: 1;
         grid-row: 3;
         justify-content: flex-start;
-    }
-
-    .header-search {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-
-        width: 100%;
-        min-width: 0;
-        margin: 0;
-    }
-
-    .header-search input {
-        flex: 1;
-        min-width: 0;
-        padding: 12px 14px;
-
-        background: #19191c;
-        color: var(--pt-text);
-        border: 1px solid var(--pt-border);
-        border-radius: 9px;
-    }
-
-    .header-search input::placeholder {
-        color: #909098;
-    }
-
-    .header-search input:focus {
-        border-color: var(--pt-accent);
-    }
-
-    .header-search button {
-        flex-shrink: 0;
     }
 }
