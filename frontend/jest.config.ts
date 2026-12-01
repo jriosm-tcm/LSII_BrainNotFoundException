@@ -19,8 +19,6 @@ export default {
     '!src/**/*.d.ts',
     '!src/**/__tests__/**',
     '!src/main.tsx',
-    '!src/components/TestLink*.tsx',
-    '!src/components/VideoGrid.tsx',
   ],
   coverageReporters: ['text-summary', 'json-summary', 'lcov', 'html'],
   coverageThreshold: {
