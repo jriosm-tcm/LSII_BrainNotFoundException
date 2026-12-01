@@ -32,7 +32,7 @@ public class VideoStatsController {
     }
 
     private boolean exists(String id) {
-        return videos.getVideos().stream().anyMatch(v -> id.equals(v.get("id")));
+        return videos.videoExists(id);
     }
 
     @GetMapping
