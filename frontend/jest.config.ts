@@ -2,8 +2,9 @@ import { createDefaultPreset } from 'ts-jest';
 
 const tsJestTransformCfg = createDefaultPreset().transform;
 
-// NFR-05 requires over 50% coverage; enforce a 51% minimum for
-// statements, functions and lines. Track branch coverage without a separate gate.
+// NFR-05 requires over 50% coverage. Enforce stronger regression thresholds
+// based on measured coverage (Dec 2026): statements 77.97%, branches 65.12%,
+// functions 66.06%, lines 81.83%.
 export default {
   preset: 'ts-jest',
   setupFilesAfterEnv: ['<rootDir>/jest.setup.ts'],
@@ -24,9 +25,10 @@ export default {
   coverageReporters: ['text-summary', 'json-summary', 'lcov', 'html'],
   coverageThreshold: {
     global: {
-      functions: 51,
-      lines: 51,
-      statements: 51,
+      branches: 60,
+      functions: 62,
+      lines: 75,
+      statements: 73,
     },
   },
 };
