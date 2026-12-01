@@ -48,7 +48,8 @@ describe('typed API client contracts (US-01 to US-11)', () => {
     });
     const file = new File(['mock'], 'cover.webp', { type: 'image/webp' });
     uploadVideoThumbnail('42', file, header);
-    const call = jest.mocked(api.post).mock.calls.at(-1)!;
+    const calls = jest.mocked(api.post).mock.calls;
+    const call = calls[calls.length - 1]!;
     expect(call[0]).toBe('/videos/42/thumbnail');
     expect(call[1]).toBeInstanceOf(FormData);
     expect((call[1] as FormData).get('file')).toBe(file);
@@ -80,7 +81,8 @@ describe('typed API client contracts (US-01 to US-11)', () => {
     });
     const avatar = new File(['sample'], 'avatar.png', { type: 'image/png' });
     uploadAvatar(avatar, header);
-    const call = jest.mocked(api.post).mock.calls.at(-1)!;
+    const calls = jest.mocked(api.post).mock.calls;
+    const call = calls[calls.length - 1]!;
     expect(call[0]).toBe('/profile/me/avatar');
     expect((call[1] as FormData).get('file')).toBe(avatar);
   });
