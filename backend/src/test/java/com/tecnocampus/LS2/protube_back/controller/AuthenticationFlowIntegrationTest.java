@@ -32,9 +32,21 @@ class AuthenticationFlowIntegrationTest {
                 .content(mapper.writeValueAsString(Map.of("email", email, "password", "testPassword123"))))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.email").value(email));
-        mvc.perform(get("/api/auth/me").with(SecurityMockMvcRequestPostProcessors.httpBasic(email, "testPassword123")))
+        var me = mvc.perform(get("/api/auth/me")
+                .with(SecurityMockMvcRequestPostProcessors.httpBasic(email, "testPassword123")))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.email").value(email));
+                .andExpect(jsonPath("$.email").value(email))
+                .andExpect(jsonPath("$.publicName").exists())
+                .andReturn();
+        String handle = mapper.readTree(me.getResponse().getContentAsString())
+                .path("publicName").asText();
+        assert handle.matches("creator-[0-9]+");
+        mvc.perform(get("/api/profile/" + handle))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.email").value(handle))
+                .andExpect(jsonPath("$.description").exists());
+        mvc.perform(get("/api/profile/" + email))
+                .andExpect(status().isNotFound());
         mvc.perform(get("/api/auth/me").with(SecurityMockMvcRequestPostProcessors.httpBasic(email, "wrongPassword")))
                 .andExpect(status().isUnauthorized());
     }
