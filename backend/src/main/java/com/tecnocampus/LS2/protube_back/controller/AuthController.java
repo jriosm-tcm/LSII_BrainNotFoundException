@@ -1,6 +1,7 @@
 package com.tecnocampus.LS2.protube_back.controller;
 
 import com.tecnocampus.LS2.protube_back.services.AuthService;
+import com.tecnocampus.LS2.protube_back.services.CreatorIdentityService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
@@ -15,9 +16,11 @@ import java.util.Map;
 @RequestMapping("/api/auth")
 public class AuthController {
     private final AuthService authService;
+    private final CreatorIdentityService identities;
 
-    public AuthController(AuthService authService) {
+    public AuthController(AuthService authService, CreatorIdentityService identities) {
         this.authService = authService;
+        this.identities = identities;
     }
 
     public record Registration(@NotBlank @Email String email,
@@ -34,6 +37,6 @@ public class AuthController {
 
     @GetMapping("/me")
     public Map<String, String> me(Authentication authentication) {
-        return Map.of("email", authentication.getName());
+        return Map.of("email", authentication.getName(), "publicName", identities.handleFor(authentication.getName()));
     }
 }
