@@ -68,7 +68,7 @@ function App() {
     try {
       if (registerMode) await register(email, password);
       const response = await getCurrentUser(header);
-      setAuth({ email: response.data.email, header });
+      setAuth({ email: response.data.email, publicName: response.data.publicName, header });
       setPassword('');
       navigate(privateRoute ? route : '/');
     } catch (error) {
