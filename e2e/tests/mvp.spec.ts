@@ -38,13 +38,21 @@ test('MVP: register, upload, watch, search, comment, reply, and owner restrictio
   });
   expect(duplicate.status()).toBe(409);
 
-  await page.getByRole('button', { name: /Upload video/ }).click();
+  await page.getByRole('link', { name: /Upload video/ }).click();
   await expect(page.getByRole('heading', { name: 'Upload video' })).toBeVisible();
   await page.getByLabel('Title').fill(videoTitle);
   await page.getByLabel('Description').fill('E2E upload and playback verification.');
   await page.getByLabel('Category').selectOption('Education');
   await page.getByLabel(/Tags \(comma-separated/i).fill('e2e, automation');
   await page.getByLabel(/Video file \(MP4/).setInputFiles(fixture);
+  await page.getByRole('link', { name: /My profile/ }).click();
+  await page.getByRole('link', { name: /Upload video/ }).click();
+  await expect(page.getByLabel('Title')).toHaveValue(videoTitle);
+  await expect(page.getByLabel('Description')).toHaveValue('E2E upload and playback verification.');
+  await expect(page.getByLabel('Category')).toHaveValue('Education');
+  await expect(page.getByLabel(/Tags \(comma-separated/i)).toHaveValue('e2e, automation');
+  expect(await page.getByLabel(/Video file \(MP4/).evaluate(input => (input as HTMLInputElement).files?.[0]?.name))
+    .toBe('smoke.mp4');
   await page.getByRole('button', { name: 'Publish video' }).click();
   await expect(page).toHaveURL(/\/my-videos$/);
   await expect(page.getByRole('button', { name: new RegExp(videoTitle) })).toBeVisible();
@@ -93,6 +101,7 @@ test('MVP: register, upload, watch, search, comment, reply, and owner restrictio
   await page.getByRole('button', { name: new RegExp(videoTitle) }).click();
 
   const comment = 'Automatic comment ' + Date.now().toString(36);
+  await expect(page.getByLabel('Search videos')).toHaveValue(videoTitle);
   await page.getByLabel('Write a comment').fill(comment);
   await page.getByRole('button', { name: 'Post comment' }).click();
   await expect(page.getByText(comment)).toBeVisible();
