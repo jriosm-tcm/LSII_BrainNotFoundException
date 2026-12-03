@@ -8,10 +8,17 @@ export type UploadDraft = {
   category: string;
   tags: string;
   file: File | null;
+  thumbnail: File | null;
 };
 
-export const emptyUploadDraft: UploadDraft = { title: '', description: '', category: 'Other', tags: '', file: null };
-
+export const emptyUploadDraft: UploadDraft = {
+  title: '',
+  description: '',
+  category: 'Other',
+  tags: '',
+  file: null,
+  thumbnail: null,
+};
 type VideoState = {
   query: string;
   setQuery: Dispatch<SetStateAction<string>>;

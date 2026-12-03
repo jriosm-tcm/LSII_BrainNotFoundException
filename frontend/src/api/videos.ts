@@ -5,7 +5,7 @@ export const getVideos = (query = '', signal?: AbortSignal) =>
     params: query.trim() ? { q: query.trim() } : undefined,
     signal,
   });
-export const uploadVideo = (form: FormData) => api.post('/videos/upload', form);
+export const uploadVideo = (form: FormData) => api.post<{ id: string; title: string }>('/videos/upload', form);
 export const editVideo = (id: string, title: string, description: string, tags?: string[], category?: string) =>
   api.put(videoPath(id) + '/metadata', {
     title,
