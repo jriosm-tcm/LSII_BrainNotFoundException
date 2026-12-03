@@ -59,8 +59,8 @@ describe('typed cookie-authenticated API client contracts (US-01 to US-11)', () 
     expect(api.get).toHaveBeenCalledWith('/videos/4/stats');
     trackVideoOpen('4');
     expect(api.post).toHaveBeenCalledWith('/videos/4/stats/view');
-    register('user@example.com', 'password123');
-    expect(api.post).toHaveBeenCalledWith('/auth/register', { email: 'user@example.com', password: 'password123' });
+    register('user@example.com', 'password123', 'user_123');
+    expect(api.post).toHaveBeenCalledWith('/auth/register', { email: 'user@example.com', password: 'password123', username: 'user_123' });
   });
 
   it('logs in using form parameters and restores the session without storing credentials', () => {
@@ -82,8 +82,8 @@ describe('typed cookie-authenticated API client contracts (US-01 to US-11)', () 
     expect(api.get).toHaveBeenCalledWith('/profile/me');
     getPublicProfile('creator-1');
     expect(api.get).toHaveBeenCalledWith('/profile/creator-1');
-    updateProfile({ description: 'Biography' });
-    expect(api.put).toHaveBeenCalledWith('/profile/me', { description: 'Biography' });
+    updateProfile({ username: 'user_123', description: 'Biography' });
+    expect(api.put).toHaveBeenCalledWith('/profile/me', { username: 'user_123', description: 'Biography' });
     const avatar = new File(['image'], 'avatar.png', { type: 'image/png' });
     uploadAvatar(avatar);
     const call = jest.mocked(api.post).mock.calls.at(-1)!;

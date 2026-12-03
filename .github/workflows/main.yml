@@ -91,6 +91,7 @@ jobs:
       - name: Verify registered users survive PostgreSQL and backend restart
         run: |
           email="ci-persistence-${GITHUB_RUN_ID}@example.test"
+          username="ci_${GITHUB_RUN_ID}"
           password="CI-Strong-Password-12345"
           cookie_jar=$(mktemp)
           trap 'rm -f "$cookie_jar"' EXIT
@@ -102,7 +103,7 @@ jobs:
           csrf=$(csrf_token)
           curl --fail --silent --show-error -b "$cookie_jar" -c "$cookie_jar" \
             -H "Content-Type: application/json" -H "X-CSRF-TOKEN: $csrf" \
-            -d "{\"email\":\"$email\",\"password\":\"$password\"}" \
+            -d "{\"email\":\"$email\",\"password\":\"$password\",\"username\":\"$username\"}" \
             http://127.0.0.1:8080/api/auth/register >/dev/null
           docker compose -f docker-compose.yml restart db backend
           for i in $(seq 1 60); do

@@ -22,9 +22,12 @@ test('MVP: register, upload, watch, search, comment, reply, and owner restrictio
   const request = page.request;
   const owner = newAccount();
   const visitor = newAccount();
+  const ownerUsername = 'owner_' + Date.now().toString(36);
+  const visitorUsername = 'visitor_' + Date.now().toString(36);
   const videoTitle = 'E2E tutorial ' + Date.now().toString(36);
 
   await page.goto('/register');
+  await page.getByLabel('Username', { exact: true }).fill(ownerUsername);
   await page.getByLabel('Email address').fill(owner);
   await page.getByLabel('Password').fill(password);
   await page.getByRole('button', { name: 'Create account' }).click();
@@ -38,11 +41,11 @@ test('MVP: register, upload, watch, search, comment, reply, and owner restrictio
   const creatorMe = await request.get('/api/auth/me');
   expect(creatorMe.ok()).toBeTruthy();
   const creatorHandle = (await creatorMe.json() as { publicName: string }).publicName;
-  expect(creatorHandle).toMatch(/^creator-\d+$/);
+  expect(creatorHandle).toBe(ownerUsername);
 
   const duplicate = await request.post('/api/auth/register', {
     headers: await csrfHeaders(request),
-    data: { email: owner, password },
+    data: { email: owner, password, username: ownerUsername },
   });
   expect(duplicate.status()).toBe(409);
 
@@ -151,7 +154,7 @@ test('MVP: register, upload, watch, search, comment, reply, and owner restrictio
     const visitorRequest = visitorContext.request;
     const registerVisitor = await visitorRequest.post('/api/auth/register', {
       headers: await csrfHeaders(visitorRequest),
-      data: { email: visitor, password },
+      data: { email: visitor, password, username: visitorUsername },
     });
     expect(registerVisitor.status()).toBe(201);
     const loginVisitor = await visitorRequest.post('/api/auth/login', {

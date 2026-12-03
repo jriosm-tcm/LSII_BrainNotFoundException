@@ -24,17 +24,23 @@ public class AuthController {
     }
 
     public record Registration(@NotBlank @Email String email,
-                               @NotBlank @Size(min = 8, max = 72) String password) {}
+                               @NotBlank @Size(min = 8, max = 72) String password,
+                               @NotBlank @Size(min = 3, max = 30) String username) {}
 
     @PostMapping("/register")
     public ResponseEntity<?> register(@Valid @RequestBody Registration input) {
-        return authService.register(input.email(), input.password())
-                .<ResponseEntity<?>>map(email ->
-                        ResponseEntity.status(HttpStatus.CREATED).body(Map.of("email", email)))
-                .orElseGet(() -> ResponseEntity.status(HttpStatus.CONFLICT)
-                        .body(Map.of("error", "Email already registered")));
-    }
+        try {
+            return authService.register(input.email(), input.password(), input.username())
+                    .<ResponseEntity<?>>map(email ->
+                            ResponseEntity.status(HttpStatus.CREATED).body(Map.of("email", email)))
+                    .orElseGet(() -> ResponseEntity.status(HttpStatus.CONFLICT)
+                                    .body(Map.of("error", "Email or username already registered")));
+        } catch (IllegalArgumentException ex) {
+            return ResponseEntity.badRequest()
+                    .body(Map.of("error", ex.getMessage()));
+        }
 
+    }
     @GetMapping("/me")
     public Map<String, String> me(Authentication authentication) {
         return Map.of("email", authentication.getName(), "publicName", identities.handleFor(authentication.getName()));

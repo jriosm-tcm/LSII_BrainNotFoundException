@@ -1,7 +1,8 @@
 import { api } from './client';
 import type { Auth } from '../types';
 
-export const register = (email: string, password: string) => api.post('/auth/register', { email, password });
+export const register = (email: string, password: string, username: string) =>
+  api.post('/auth/register', { email, password, username });
 
 export const login = (email: string, password: string) =>
   api.post<Auth>('/auth/login', new URLSearchParams({ email: email.trim(), password }), {

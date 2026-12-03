@@ -1,6 +1,9 @@
 package com.tecnocampus.LS2.protube_back.controller;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.tecnocampus.LS2.protube_back.users.AppUser;
+import com.tecnocampus.LS2.protube_back.users.UserRepository;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -31,6 +34,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class AuthenticationFlowIntegrationTest {
     @Autowired MockMvc mvc;
     @Autowired ObjectMapper mapper;
+    @Autowired UserRepository users;
     private static final String PASSWORD = "testPassword123";
     private record Csrf(MockHttpSession session, String header, String token) {}
 
@@ -52,7 +56,8 @@ class AuthenticationFlowIntegrationTest {
         mvc.perform(post("/api/auth/register").session(csrf.session())
                         .header(csrf.header(), csrf.token())
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(mapper.writeValueAsString(Map.of("email", email, "password", PASSWORD))))
+                        .content(mapper.writeValueAsString(Map.of("email", email, "password", PASSWORD,
+                                "username", "user_" + UUID.randomUUID().toString().replace("-", "").substring(0, 20)))))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.email").value(email));
         return email;
@@ -70,6 +75,71 @@ class AuthenticationFlowIntegrationTest {
                 .andReturn();
     }
 
+    @Test void registrationRejectsAnExistingUsernameIgnoringCase() throws Exception {
+        String email = registerAccount();
+        String username = users.findByEmailIgnoreCase(email).orElseThrow().getUsername();
+        Csrf csrf = csrf(null);
+        mvc.perform(post("/api/auth/register").session(csrf.session())
+                        .header(csrf.header(), csrf.token())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(mapper.writeValueAsString(Map.of(
+                                "email", "other-" + UUID.randomUUID() + "@example.com",
+                                "password", PASSWORD,
+                                "username", username.toUpperCase(java.util.Locale.ROOT)))))
+                .andExpect(status().isConflict());
+    }
+
+    @Test void databaseAlsoEnforcesUsernameUniqueness() throws Exception {
+        var existing = users.findByEmailIgnoreCase(registerAccount()).orElseThrow();
+        var duplicate = new AppUser(
+                "duplicate-" + UUID.randomUUID() + "@example.com",
+                existing.getPasswordHash(),
+                existing.getUsername().toUpperCase(java.util.Locale.ROOT));
+        assertThrows(DataIntegrityViolationException.class, () -> users.saveAndFlush(duplicate));
+    }
+
+    @Test void profileRenameKeepsSessionAndLegacyLinkAndRejectsAnOccupiedName() throws Exception {
+        String email = registerAccount();
+        var user = users.findByEmailIgnoreCase(email).orElseThrow();
+        String legacyHandle = "creator-" + user.getId();
+        String originalName = user.getUsername();
+        String occupiedName = users.findByEmailIgnoreCase(registerAccount()).orElseThrow().getUsername();
+        var result = login(email, csrf(null));
+        var session = (MockHttpSession) result.getRequest().getSession(false);
+        Csrf csrf = csrf(session);
+
+        mvc.perform(put("/api/profile/me").session(session).header(csrf.header(), csrf.token())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(mapper.writeValueAsString(Map.of(
+                                "username", originalName, "description", "My biography"))))
+                .andExpect(status().isOk());
+
+        String renamed = "renamed_" + UUID.randomUUID().toString().replace("-", "").substring(0, 12);
+        mvc.perform(put("/api/profile/me").session(session).header(csrf.header(), csrf.token())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(mapper.writeValueAsString(Map.of(
+                                "username", renamed.toUpperCase(java.util.Locale.ROOT),
+                                "description", "My biography"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.username").value(renamed));
+        mvc.perform(get("/api/auth/me").session(session))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.email").value(email))
+                .andExpect(jsonPath("$.publicName").value(renamed));
+        mvc.perform(get("/api/profile/" + legacyHandle))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.username").value(renamed))
+                .andExpect(jsonPath("$.email").value(renamed));
+        mvc.perform(put("/api/profile/me").session(session).header(csrf.header(), csrf.token())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(mapper.writeValueAsString(Map.of(
+                                "username", occupiedName, "description", "Should not change"))))
+                .andExpect(status().isConflict());
+        mvc.perform(get("/api/auth/me").session(session))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.publicName").value(renamed));
+    }
+
     @Test void registersAndRestoresAuthenticationFromSession() throws Exception {
         String email = registerAccount();
         Csrf before = csrf(null);
@@ -82,7 +152,7 @@ class AuthenticationFlowIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.email").value(email));
         String handle = mapper.readTree(result.getResponse().getContentAsString()).path("publicName").asText();
-        assertTrue(handle.matches("creator-[0-9]+"));
+        assertTrue(handle.matches("[a-z0-9_]{3,30}"));
         mvc.perform(get("/api/profile/" + handle)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.email").value(handle));
         mvc.perform(get("/api/profile/" + email)).andExpect(status().isNotFound());

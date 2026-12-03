@@ -17,6 +17,7 @@ export function AuthPage({ registerMode = false }: { registerMode?: boolean }) {
   const navigate = useNavigate();
   const location = useLocation();
   const from = (location.state as { from?: string } | null)?.from;
+  const [username, setUsername] = useState('');
 
   const authenticate = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -24,7 +25,7 @@ export function AuthPage({ registerMode = false }: { registerMode?: boolean }) {
     setSubmitting(true);
     setMessage('');
     try {
-      if (registerMode) await register(email, password);
+      if (registerMode) {await register(email, password, username.trim());}
       const response = await login(email, password);
       signIn(response.data);
       setPassword('');
@@ -60,6 +61,24 @@ export function AuthPage({ registerMode = false }: { registerMode?: boolean }) {
               : 'Log in to your account to continue.'}
         </p>
         <form onSubmit={authenticate} className="auth-form">
+          {registerMode && (
+            <>
+              <label htmlFor="auth-username">Username</label>
+              <input
+                id="auth-username"
+                type="text"
+                autoComplete="nickname"
+                placeholder="Choose your username"
+                minLength={3}
+                maxLength={30}
+                pattern="[A-Za-z0-9_]{3,30}"
+                title="Use 3 to 30 letters, numbers or underscores"
+                value={username}
+                onChange={(event) => setUsername(event.target.value)}
+                required
+              />
+            </>
+          )}
           <label htmlFor="auth-email">Email address</label>
           <input
             id="auth-email"

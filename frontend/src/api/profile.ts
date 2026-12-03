@@ -1,7 +1,7 @@
 import { api } from './client';
-export type Profile = { email: string; description: string; avatarUrl: string };
+export type Profile = { email: string; username: string; description: string; avatarUrl: string; };
 export const getProfile = () => api.get<Profile>('/profile/me');
-export const updateProfile = (profile: Pick<Profile, 'description'>) => api.put('/profile/me', profile);
+export const updateProfile = (profile: Pick<Profile, 'username' | 'description'>) => api.put<Profile>('/profile/me', profile);
 export const uploadAvatar = (file: File) => {
   const form = new FormData();
   form.append('file', file);

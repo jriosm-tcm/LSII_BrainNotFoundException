@@ -13,6 +13,8 @@ import jakarta.validation.constraints.Size;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
+import jakarta.validation.constraints.NotBlank;
+import org.springframework.dao.DataIntegrityViolationException;
 
 @RestController
 @RequestMapping("/api/profile")
@@ -27,8 +29,10 @@ public class ProfileController {
         this.identities = identities;
     }
 
-    // The avatar is managed exclusively through the validated upload endpoint.
-    public record ProfileUpdate(@Size(max = 500) String description) {}
+    public record ProfileUpdate(
+            @Size(max = 500) String description,
+            @NotBlank @Size(min = 3, max = 30) String username
+    ) {}
 
     @GetMapping("/me")
     public ResponseEntity<?> mine(Authentication authentication) {
@@ -38,10 +42,25 @@ public class ProfileController {
     }
 
     @PutMapping("/me")
-    public ResponseEntity<?> update(@Valid @RequestBody ProfileUpdate input, Authentication authentication) {
-        return profiles.update(authentication.getName(), input.description())
-                .<ResponseEntity<?>>map(ResponseEntity::ok)
-                .orElseGet(() -> ResponseEntity.notFound().build());
+    public ResponseEntity<?> update(
+            @Valid @RequestBody ProfileUpdate input,
+            Authentication authentication
+    ) {
+        try {
+            return profiles.update(
+                            authentication.getName(),
+                            input.description(),
+                            input.username()
+                    )
+                    .<ResponseEntity<?>>map(ResponseEntity::ok)
+                    .orElseGet(() -> ResponseEntity.notFound().build());
+        } catch (IllegalStateException | DataIntegrityViolationException ex) {
+            return ResponseEntity.status(HttpStatus.CONFLICT)
+                    .body(java.util.Map.of("error", "Username already in use"));
+        } catch (IllegalArgumentException ex) {
+            return ResponseEntity.badRequest()
+                    .body(java.util.Map.of("error", ex.getMessage()));
+        }
     }
 
     @PostMapping(value = "/me/avatar", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
@@ -66,8 +85,16 @@ public class ProfileController {
     @GetMapping("/{handle}")
     public ResponseEntity<?> publicProfile(@PathVariable String handle) {
         return identities.findByHandle(handle)
-                .<ResponseEntity<?>>map(user -> ResponseEntity.ok(new ProfileService.Profile(
-                        handle, user.getDescription(), user.getAvatarUrl())))
+                .<ResponseEntity<?>>map(user -> {
+                    String publicName = identities.handleFor(user.getEmail());
+
+                    return ResponseEntity.ok(new ProfileService.Profile(
+                            publicName,
+                            user.getDescription(),
+                            user.getAvatarUrl(),
+                            publicName
+                    ));
+                })
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
 }

@@ -267,11 +267,12 @@ describe('ProTube navigation and authentication (US-01, US-02, US-05)', () => {
     await renderApp();
     fireEvent.click(screen.getByRole('link', { name: 'Sign up' }));
     expect(screen.getByRole('heading', { name: 'Create your account' })).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Username'), { target: { value: 'creator_123' } });
     fireEvent.change(screen.getByLabelText('Email address'), { target: { value: 'creator@example.com' } });
     fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'longpassword' } });
     fireEvent.click(screen.getByRole('button', { name: 'Create account' }));
     await screen.findByRole('heading', { name: 'Upload video' });
-    expect(register).toHaveBeenCalledWith('creator@example.com', 'longpassword');
+    expect(register).toHaveBeenCalledWith('creator@example.com', 'longpassword', 'creator_123');
     expect(window.location.pathname).toBe('/upload');
     expect(screen.getByRole('link', { name: /Upload video/ })).toHaveAttribute('aria-current', 'page');
     expect(screen.getByRole('link', { name: /Home/ })).not.toHaveAttribute('aria-current');
