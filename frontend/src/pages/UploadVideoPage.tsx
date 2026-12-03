@@ -1,13 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import axios from 'axios';
-import { useNavigate, useOutletContext } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { uploadVideo } from '../api/videos';
-import type { Auth } from '../types';
 import { emptyUploadDraft, useVideoState } from '../state/VideoStateContext';
 import type { UploadDraft } from '../state/VideoStateContext';
 
 export function UploadVideoPage() {
-  const { auth } = useOutletContext<{ auth: Auth }>();
   const navigate = useNavigate();
   const { uploadDraft, setUploadDraft } = useVideoState();
   const { title, description, category, tags, file } = uploadDraft;
@@ -43,7 +41,7 @@ export function UploadVideoPage() {
     setUploading(true);
     setMessage('Uploading...');
     try {
-      await uploadVideo(form, auth.header);
+      await uploadVideo(form);
       setUploadDraft(emptyUploadDraft);
       navigate('/my-videos');
     } catch (error) {

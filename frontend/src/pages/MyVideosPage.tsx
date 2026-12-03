@@ -14,7 +14,7 @@ export function MyVideosPage() {
 
   useEffect(() => {
     let active = true;
-    getMyVideos(auth.header)
+    getMyVideos()
       .then((response) => {
         if (active) {
           setVideos(response.data);
@@ -30,7 +30,7 @@ export function MyVideosPage() {
     return () => {
       active = false;
     };
-  }, [auth.header]);
+  }, [auth.email]);
 
   return (
     <section className="dashboard-page">

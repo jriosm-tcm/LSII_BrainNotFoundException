@@ -7,7 +7,7 @@ import type { Auth } from '../types';
 export function ProfilePage() {
   const { auth } = useOutletContext<{ auth: Auth }>();
   const { setHeaderAvatar } = useAuth();
-  const logout = useLogout();
+  const { logout, loggingOut, logoutError } = useLogout();
 
   return (
     <section className="dashboard-page">
@@ -19,9 +19,10 @@ export function ProfilePage() {
           Signed in as <strong>{auth.email}</strong>
         </p>
         <ProfileEditor auth={auth} onAvatarChange={setHeaderAvatar} />
-        <button type="button" className="secondary-button" onClick={logout}>
+        <button type="button" className="secondary-button" onClick={logout} disabled={loggingOut}>
           Log out
         </button>
+        {logoutError && <p role="alert">{logoutError}</p>}
       </div>
     </section>
   );

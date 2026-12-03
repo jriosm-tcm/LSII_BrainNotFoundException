@@ -11,11 +11,11 @@ export function ProfileEditor({ auth, onAvatarChange }: { auth: Auth; onAvatarCh
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    getProfile(auth.header).then(response => {
+    getProfile().then(response => {
       setDescription(response.data.description);
       setAvatarUrl(response.data.avatarUrl);
     }).catch(() => setMessage('Could not load profile'));
-  }, [auth.header]);
+  }, [auth.email]);
 
   const save = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -24,12 +24,12 @@ export function ProfileEditor({ auth, onAvatarChange }: { auth: Auth; onAvatarCh
     try {
       let nextAvatar = avatarUrl;
       if (file) {
-        const uploaded = await uploadAvatar(file, auth.header);
+        const uploaded = await uploadAvatar(file);
         nextAvatar = uploaded.data.avatarUrl;
         setAvatarUrl(nextAvatar);
         setFile(null);
       }
-      await updateProfile({ description }, auth.header);
+      await updateProfile({ description });
       onAvatarChange?.(nextAvatar);
       setMessage('Profile saved successfully');
     } catch { setMessage('Could not save profile. Use a PNG or JPEG under 2 MB.'); }

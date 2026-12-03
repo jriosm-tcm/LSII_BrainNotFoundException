@@ -3,10 +3,12 @@ import { ProfileEditor } from '../ProfileEditor';
 import { getProfile, updateProfile, uploadAvatar } from '../../api/profile';
 
 jest.mock('../../api/profile', () => ({
-  getProfile: jest.fn(), updateProfile: jest.fn(), uploadAvatar: jest.fn(),
+  getProfile: jest.fn(),
+  updateProfile: jest.fn(),
+  uploadAvatar: jest.fn(),
 }));
 
-const auth = { email: 'alex@example.com', header: 'Basic example' };
+const auth = { email: 'alex@example.com' };
 
 describe('profile editing (US-03)', () => {
   beforeEach(() => {
@@ -25,9 +27,7 @@ describe('profile editing (US-03)', () => {
     expect(await screen.findByDisplayValue('Old biography')).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('About you'), { target: { value: 'New biography' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
-    await waitFor(() => expect(updateProfile).toHaveBeenCalledWith(
-      { description: 'New biography' }, auth.header,
-    ));
+    await waitFor(() => expect(updateProfile).toHaveBeenCalledWith({ description: 'New biography' }));
     expect(await screen.findByRole('status')).toHaveTextContent('Profile saved successfully');
   });
 
@@ -40,7 +40,7 @@ describe('profile editing (US-03)', () => {
       target: { files: [file] },
     });
     fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
-    await waitFor(() => expect(uploadAvatar).toHaveBeenCalledWith(file, auth.header));
+    await waitFor(() => expect(uploadAvatar).toHaveBeenCalledWith(file));
     await waitFor(() => expect(onAvatarChange).toHaveBeenCalledWith('/api/profile/avatar/new.png'));
   });
 

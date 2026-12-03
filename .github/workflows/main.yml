@@ -92,17 +92,31 @@ jobs:
         run: |
           email="ci-persistence-${GITHUB_RUN_ID}@example.test"
           password="CI-Strong-Password-12345"
-          curl --fail --silent --show-error \
-            -H "Content-Type: application/json" \
+          cookie_jar=$(mktemp)
+          trap 'rm -f "$cookie_jar"' EXIT
+          csrf_token() {
+            curl --fail --silent --show-error -b "$cookie_jar" -c "$cookie_jar" \
+              http://127.0.0.1:8080/api/auth/csrf \
+              | node -pe "JSON.parse(require('fs').readFileSync(0, 'utf8')).token"
+          }
+          csrf=$(csrf_token)
+          curl --fail --silent --show-error -b "$cookie_jar" -c "$cookie_jar" \
+            -H "Content-Type: application/json" -H "X-CSRF-TOKEN: $csrf" \
             -d "{\"email\":\"$email\",\"password\":\"$password\"}" \
             http://127.0.0.1:8080/api/auth/register >/dev/null
           docker compose -f docker-compose.yml restart db backend
           for i in $(seq 1 60); do
-            code=$(curl --silent --output /dev/null --write-out '%{http_code}' \
-              --user "$email:$password" http://127.0.0.1:8080/api/auth/me || true)
-            if [ "$code" = "200" ]; then
-              echo "Registered account persisted after PostgreSQL and backend restart"
-              exit 0
+            if csrf=$(csrf_token); then
+              login_code=$(curl --silent --output /dev/null --write-out '%{http_code}' \
+                -b "$cookie_jar" -c "$cookie_jar" -H "X-CSRF-TOKEN: $csrf" \
+                --data-urlencode "email=$email" --data-urlencode "password=$password" \
+                http://127.0.0.1:8080/api/auth/login || true)
+              code=$(curl --silent --output /dev/null --write-out '%{http_code}' \
+                -b "$cookie_jar" http://127.0.0.1:8080/api/auth/me || true)
+              if [ "$login_code" = "200" ] && [ "$code" = "200" ]; then
+                echo "Registered account persisted after PostgreSQL and backend restart"
+                exit 0
+              fi
             fi
             sleep 3
           done

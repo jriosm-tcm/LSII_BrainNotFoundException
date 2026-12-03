@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type APIRequestContext } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
@@ -10,11 +10,16 @@ function newAccount() {
   return 'test-' + unique + '-' + Date.now().toString(36) + '@example.test';
 }
 
-function authorization(email: string) {
-  return 'Basic ' + Buffer.from(email + ':' + password).toString('base64');
+async function csrfHeaders(request: APIRequestContext) {
+  const response = await request.get('/api/auth/csrf');
+  expect(response.ok()).toBeTruthy();
+  const { headerName, token } = await response.json() as { headerName: string; token: string };
+  return { [headerName]: token };
 }
 
-test('MVP: register, upload, watch, search, comment, reply, and owner restrictions', async ({ page, request }) => {
+test('MVP: register, upload, watch, search, comment, reply, and owner restrictions', async ({ page, browser }) => {
+  // page.request shares the browser's HttpOnly session cookie.
+  const request = page.request;
   const owner = newAccount();
   const visitor = newAccount();
   const videoTitle = 'E2E tutorial ' + Date.now().toString(36);
@@ -26,17 +31,25 @@ test('MVP: register, upload, watch, search, comment, reply, and owner restrictio
   await expect(page).toHaveURL(/\/$/);
   await expect(page.getByText('My account')).toBeVisible();
 
-  const creatorMe = await request.get('/api/auth/me', {
-    headers: { Authorization: authorization(owner) },
-  });
+  const cookie = (await page.context().cookies()).find(entry => entry.name === 'PROTUBESESSION');
+  expect(cookie?.httpOnly).toBe(true);
+  expect(cookie?.sameSite).toBe('Lax');
+  expect(await page.evaluate(() => document.cookie)).not.toContain('PROTUBESESSION');
+  const creatorMe = await request.get('/api/auth/me');
   expect(creatorMe.ok()).toBeTruthy();
   const creatorHandle = (await creatorMe.json() as { publicName: string }).publicName;
   expect(creatorHandle).toMatch(/^creator-\d+$/);
 
   const duplicate = await request.post('/api/auth/register', {
+    headers: await csrfHeaders(request),
     data: { email: owner, password },
   });
   expect(duplicate.status()).toBe(409);
+
+  await page.goto('/profile');
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'My profile' })).toBeVisible();
+  await expect(page.getByText('My account')).toBeVisible();
 
   await page.getByRole('link', { name: /Upload video/ }).click();
   await expect(page.getByRole('heading', { name: 'Upload video' })).toBeVisible();
@@ -57,7 +70,7 @@ test('MVP: register, upload, watch, search, comment, reply, and owner restrictio
   await expect(page).toHaveURL(/\/my-videos$/);
   await expect(page.getByRole('button', { name: new RegExp(videoTitle) })).toBeVisible();
 
-  const mine = await request.get('/api/videos/mine', { headers: { Authorization: authorization(owner) } });
+  const mine = await request.get('/api/videos/mine');
   expect(mine.ok()).toBeTruthy();
   const videos = await mine.json() as { id: string; title: string; tags: string[]; category: string }[];
   const uploaded = videos.find(video => video.title === videoTitle);
@@ -83,19 +96,31 @@ test('MVP: register, upload, watch, search, comment, reply, and owner restrictio
   await page.reload();
   await expect(page.getByRole('heading', { name: videoTitle })).toBeVisible();
 
-  // A fresh tab is anonymous; public video routes must remain accessible.
-  const anonymous = await page.context().browser()!.newContext();
-  const anonymousPage = await anonymous.newPage();
-  await anonymousPage.goto((process.env.E2E_BASE_URL || 'http://127.0.0.1:8080') + '/watch/' + id);
-  await expect(anonymousPage.getByRole('heading', { name: videoTitle })).toBeVisible();
-  await anonymous.close();
+  await expect(page.getByText('My account')).toBeVisible();
+  expect((await request.get('/api/auth/me')).status()).toBe(200);
 
-  // Return to the authenticated SPA: full reload intentionally removes HTTP Basic credentials.
-  await page.goto('/login');
-  await page.getByLabel('Email address').fill(owner);
-  await page.getByLabel('Password').fill(password);
-  await page.getByRole('button', { name: 'Log in' }).click();
-  await expect(page).toHaveURL(/\/$/);
+  // An independent browser context has no session; public videos remain accessible.
+  const baseURL = new URL(page.url()).origin;
+  const anonymous = await browser.newContext({ baseURL });
+  try {
+    const anonymousPage = await anonymous.newPage();
+    await anonymousPage.goto('/watch/' + id);
+    await expect(anonymousPage.getByRole('heading', { name: videoTitle })).toBeVisible();
+    await expect(anonymousPage.getByRole('link', { name: /Log in \/ Sign up/ }).first()).toBeVisible();
+    const unauthorizedUpload = await anonymous.request.post('/api/videos/upload', {
+      headers: await csrfHeaders(anonymous.request),
+      multipart: {
+        title: 'Guest upload', file: {
+          name: 'test.mp4', mimeType: 'video/mp4', buffer: readFileSync(fixture),
+        },
+      },
+    });
+    expect(unauthorizedUpload.status()).toBe(401);
+  } finally {
+    await anonymous.close();
+  }
+
+  await page.goto('/');
   await page.getByLabel('Search videos').fill(videoTitle);
   await expect(page.getByRole('button', { name: new RegExp(videoTitle) })).toBeVisible();
   await page.getByRole('button', { name: new RegExp(videoTitle) }).click();
@@ -121,28 +146,48 @@ test('MVP: register, upload, watch, search, comment, reply, and owner restrictio
   await page.getByRole('button', { name: 'Post reply' }).click();
   await expect(page.getByText(reply)).toBeVisible();
 
-  const registerVisitor = await request.post('/api/auth/register', {
-    data: { email: visitor, password },
-  });
-  expect(registerVisitor.status()).toBe(201);
-  const forbidden = await request.put('/api/videos/' + id + '/metadata', {
-    headers: { Authorization: authorization(visitor) },
-    data: { title: 'Unauthorized change', description: 'Should fail', tags: [], category: 'Other' },
-  });
-  expect(forbidden.status()).toBe(403);
-
-  const unauthorizedUpload = await request.post('/api/videos/upload', {
-    multipart: {
-      title: 'Guest upload', file: {
-        name: 'test.mp4', mimeType: 'video/mp4', buffer: readFileSync(fixture),
-      },
-    },
-  });
-  expect(unauthorizedUpload.status()).toBe(401);
+  const visitorContext = await browser.newContext({ baseURL });
+  try {
+    const visitorRequest = visitorContext.request;
+    const registerVisitor = await visitorRequest.post('/api/auth/register', {
+      headers: await csrfHeaders(visitorRequest),
+      data: { email: visitor, password },
+    });
+    expect(registerVisitor.status()).toBe(201);
+    const loginVisitor = await visitorRequest.post('/api/auth/login', {
+      headers: await csrfHeaders(visitorRequest),
+      form: { email: visitor, password },
+    });
+    expect(loginVisitor.status()).toBe(200);
+    expect((await (await visitorRequest.get('/api/auth/me')).json()).email).toBe(visitor);
+    const forbidden = await visitorRequest.put('/api/videos/' + id + '/metadata', {
+      headers: await csrfHeaders(visitorRequest),
+      data: { title: 'Unauthorized change', description: 'Should fail', tags: [], category: 'Other' },
+    });
+    expect(forbidden.status()).toBe(403);
+  } finally {
+    await visitorContext.close();
+  }
 
   const notFound = await request.get('/api/videos/' + id + '/stats/view');
   // GET is not the statistics tracking method; the REST endpoint must reject it.
   expect([401, 403, 404, 405]).toContain(notFound.status());
+
+  // Losing CSRF must not let an authenticated client modify data or log out.
+  const missingCsrf = await request.post('/api/auth/logout');
+  expect(missingCsrf.status()).toBe(403);
+  const invalidCsrf = await request.post('/api/auth/logout', {
+    headers: { 'X-CSRF-TOKEN': 'invalid-token' },
+  });
+  expect(invalidCsrf.status()).toBe(403);
+  expect((await request.get('/api/auth/me')).status()).toBe(200);
+
+  await page.getByRole('button', { name: 'Log out', exact: true }).first().click();
+  await expect(page.getByRole('link', { name: /Log in \/ Sign up/ }).first()).toBeVisible();
+  expect((await request.get('/api/auth/me')).status()).toBe(401);
+  expect((await page.context().cookies()).some(entry => entry.name === 'PROTUBESESSION')).toBe(false);
+  await page.goto('/my-videos');
+  await expect(page).toHaveURL(/\/login/);
 });
 
 test('public search has an empty state and unknown videos show a not-found page', async ({ page }) => {

@@ -8,7 +8,7 @@ import { useVideoState } from '../state/VideoStateContext';
 
 export function AppHeader() {
   const { auth, headerAvatar, setHeaderAvatar } = useAuth();
-  const logout = useLogout();
+  const { logout, loggingOut, logoutError } = useLogout();
   const [searchParams, setSearchParams] = useSearchParams();
   const location = useLocation();
   const navigate = useNavigate();
@@ -64,10 +64,11 @@ export function AppHeader() {
           {auth ? 'My account' : 'Log in / Sign up'} <span aria-hidden="true">⌄</span>
         </Link>
         {auth && (
-          <button type="button" className="header-logout" onClick={logout}>
+          <button type="button" className="header-logout" onClick={logout} disabled={loggingOut}>
             Log out
           </button>
         )}
+        {logoutError && <p role="alert">{logoutError}</p>}
       </div>
     </header>
   );

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import axios from 'axios';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { getCurrentUser, register } from '../api/auth';
+import { login, register } from '../api/auth';
 import { useAuth } from '../auth/AuthContext';
 import { Brand } from '../components/Brand';
 import { useVideoState } from '../state/VideoStateContext';
@@ -12,7 +12,7 @@ export function AuthPage({ registerMode = false }: { registerMode?: boolean }) {
   const [password, setPassword] = useState('');
   const [message, setMessage] = useState('');
   const [submitting, setSubmitting] = useState(false);
-  const { signIn } = useAuth();
+  const { signIn, checking } = useAuth();
   const { query } = useVideoState();
   const navigate = useNavigate();
   const location = useLocation();
@@ -20,15 +20,13 @@ export function AuthPage({ registerMode = false }: { registerMode?: boolean }) {
 
   const authenticate = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (submitting) return;
+    if (submitting || checking) return;
     setSubmitting(true);
     setMessage('');
-    const bytes = new TextEncoder().encode(email + ':' + password);
-    const header = 'Basic ' + btoa(Array.from(bytes, (b) => String.fromCharCode(b)).join(''));
     try {
       if (registerMode) await register(email, password);
-      const response = await getCurrentUser(header);
-      signIn({ email: response.data.email, publicName: response.data.publicName, header });
+      const response = await login(email, password);
+      signIn(response.data);
       setPassword('');
       navigate(from || catalogPath(query), { replace: true });
     } catch (error) {
@@ -88,7 +86,7 @@ export function AuthPage({ registerMode = false }: { registerMode?: boolean }) {
               {message}
             </p>
           )}
-          <button type="submit" className="auth-submit" disabled={submitting}>
+          <button type="submit" className="auth-submit" disabled={submitting || checking}>
             {registerMode ? 'Create account' : 'Log in'}
           </button>
         </form>
