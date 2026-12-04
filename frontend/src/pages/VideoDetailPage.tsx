@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import { VideoExtras } from '../components/VideoExtras';
@@ -6,6 +6,8 @@ import { useAllVideos } from '../hooks/useAllVideos';
 import { mediaUrl } from '../utils/mediaUrl';
 import { catalogPath } from '../utils/catalogPath';
 import { useVideoState } from '../state/VideoStateContext';
+import { getLibrary, toggleLibraryVideo } from '../api/library';
+import type { LibraryCollection } from '../api/library';
 
 export function VideoDetailPage() {
   const { id = '' } = useParams();
@@ -17,8 +19,35 @@ function WatchVideo({ id }: { id: string }) {
   const navigate = useNavigate();
   const { query, selectedVideo, setSelectedVideo } = useVideoState();
   const [playbackError, setPlaybackError] = useState(false);
+  const [savedLists, setSavedLists] = useState<Record<LibraryCollection, boolean>>({ liked: false, 'watch-later': false });
+  const [savingList, setSavingList] = useState(false);
+  const [listMessage, setListMessage] = useState('');
   const { loading, message, value } = useAllVideos();
   const video = selectedVideo?.id === id ? selectedVideo : value.find((item) => item.id === id);
+  useEffect(() => {
+    let active = true;
+    setSavedLists({ liked: false, 'watch-later': false });
+    if (!auth || !id) return;
+    Promise.all([getLibrary('liked'), getLibrary('watch-later')]).then(([likes, later]) => {
+      if (active) setSavedLists({
+        liked: likes.data.videoIds.includes(id),
+        'watch-later': later.data.videoIds.includes(id),
+      });
+    }).catch(() => { if (active) setListMessage('Could not load your video lists.'); });
+    return () => { active = false; };
+  }, [auth?.email, id]);
+
+  const toggleSaved = async (collection: LibraryCollection) => {
+    if (!auth || savingList) { if (!auth) navigate('/login'); return; }
+    setSavingList(true);
+    setListMessage('');
+    try {
+      const response = await toggleLibraryVideo(collection, id);
+      setSavedLists((current) => ({ ...current, [collection]: response.data.saved }));
+    } catch { setListMessage('Could not update your video list.'); }
+    finally { setSavingList(false); }
+  };
+
   const openProfile = (creator: string) => {
     setSelectedVideo(null);
     navigate('/users/' + encodeURIComponent(creator));
@@ -66,6 +95,13 @@ function WatchVideo({ id }: { id: string }) {
       />
       {playbackError && <p role="alert">This video could not be played. Check the MP4 file and its codec.</p>}
       <h1 className="watch-title">{video.title}</h1>
+      <div className="watch-save-actions">
+        <button type="button" disabled={savingList} aria-pressed={savedLists.liked}
+          onClick={() => toggleSaved('liked')}>{savedLists.liked ? '♥ Liked' : '♡ Like video'}</button>
+        <button type="button" disabled={savingList} aria-pressed={savedLists['watch-later']}
+          onClick={() => toggleSaved('watch-later')}>{savedLists['watch-later'] ? '✓ Saved for later' : '+ Watch later'}</button>
+      </div>
+      {listMessage && <p role="status">{listMessage}</p>}
       <p className="watch-creator">
         <span className="creator-avatar">{video.channel.slice(0, 1).toUpperCase()}</span>
         <button type="button" className="creator-link" onClick={() => openProfile(video.channel)}>
