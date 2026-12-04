@@ -9,6 +9,7 @@ import { NotFoundPage } from '../pages/NotFoundPage';
 import { UploadVideoPage } from '../pages/UploadVideoPage';
 import { StudioPage } from '../pages/StudioPage';
 import { VideoDetailPage } from '../pages/VideoDetailPage';
+import { LibraryPage } from '../pages/LibraryPage';
 import { RequireAuth } from './RequireAuth';
 
 export function AppRoutes() {
@@ -25,6 +26,7 @@ export function AppRoutes() {
           <Route path="/upload" element={<UploadVideoPage />} />
           <Route path="/my-videos" element={<MyVideosPage />} />
           <Route path="/studio" element={<StudioPage />} />
+          <Route path="/library" element={<LibraryPage />} />
         </Route>
         <Route path="*" element={<NotFoundPage />} />
       </Route>

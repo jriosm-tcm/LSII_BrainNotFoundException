@@ -6,16 +6,7 @@
         <MavenRunnerSettings>
           <option name="delegateBuildToMaven" value="false" />
           <option name="environmentProperties">
-            <map>
-              <entry key="ENV_PROTUBE_DB" value="protube" />
-              <entry key="ENV_PROTUBE_DB_HOST" value="127.0.0.1" />
-              <entry key="ENV_PROTUBE_DB_PWD" value="AL1234uz" />
-              <entry key="ENV_PROTUBE_DB_USER" value="protube" />
-              <entry key="ENV_PROTUBE_GOOGLE_CLIENT_ID" value="unused" />
-              <entry key="ENV_PROTUBE_GOOGLE_CLIENT_SECRET" value="unused" />
-              <entry key="ENV_PROTUBE_STORE_DIR" value="C:\Users\alexi\Documents\enginyeria_software2\videos" />
-              <entry key="SPRING_DATASOURCE_URL" value="jdbc:postgresql://127.0.0.1:5433/protube" />
-            </map>
+            <map />
           </option>
           <option name="jreName" value="#USE_PROJECT_JDK" />
           <option name="mavenProperties">

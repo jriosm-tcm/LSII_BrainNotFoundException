@@ -1,11 +1,11 @@
-import { createDefaultPreset } from 'ts-jest';
+const { createDefaultPreset } = require('ts-jest');
 
 const tsJestTransformCfg = createDefaultPreset().transform;
 
 // NFR-05 requires over 50% coverage. Enforce stronger regression thresholds
 // based on measured coverage (Dec 2026): statements 77.97%, branches 65.12%,
 // functions 66.06%, lines 81.83%.
-export default {
+module.exports = {
   preset: 'ts-jest',
   setupFilesAfterEnv: ['<rootDir>/jest.setup.ts'],
   testEnvironment: 'jest-environment-jsdom',

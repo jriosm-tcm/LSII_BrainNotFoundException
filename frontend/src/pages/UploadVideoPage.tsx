@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
+import { generateThumbnail } from '../utils/generateThumbnail';
 import { uploadVideo, uploadVideoThumbnail } from '../api/videos';
 import { emptyUploadDraft, useVideoState } from '../state/VideoStateContext';
 import type { UploadDraft } from '../state/VideoStateContext';
@@ -12,6 +13,7 @@ export function UploadVideoPage() {
   const updateDraft = (patch: Partial<UploadDraft>) => setUploadDraft((current) => ({ ...current, ...patch }));
   const [message, setMessage] = useState('');
   const [uploading, setUploading] = useState(false);
+  const [generatingThumbnail, setGeneratingThumbnail] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
   const thumbnailInput = useRef<HTMLInputElement>(null);
   const [thumbnailPreview, setThumbnailPreview] = useState('');
@@ -47,6 +49,21 @@ export function UploadVideoPage() {
 
     return () => URL.revokeObjectURL(url);
   }, [thumbnail]);
+
+  const captureFrame = async () => {
+    if (!file || uploading || generatingThumbnail) return;
+    setGeneratingThumbnail(true);
+    setMessage('');
+    try {
+      const captured = await generateThumbnail(file);
+      updateDraft({ thumbnail: captured });
+      setMessage('Thumbnail generated from the video. You can replace it with a custom WebP.');
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : 'Could not generate a thumbnail.');
+    } finally {
+      setGeneratingThumbnail(false);
+    }
+  };
 
   const upload = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -167,6 +184,9 @@ export function UploadVideoPage() {
             onChange={(e) => updateDraft({ file: e.target.files?.[0] ?? null })}
           />
           <label htmlFor="video-thumbnail">Video thumbnail (optional, WebP, up to 2 MB)</label>
+          <button type="button" className="thumbnail-generate" onClick={captureFrame} disabled={!file || uploading || generatingThumbnail}>
+            {generatingThumbnail ? 'Generating thumbnail...' : 'Use a frame from this video'}
+          </button>
 
           <div className="studio-thumbnail-row">
             {thumbnailPreview && <img src={thumbnailPreview} alt="Video thumbnail preview" />}
@@ -184,7 +204,7 @@ export function UploadVideoPage() {
               }
             />
           </div>
-          <button type="submit" disabled={!file || uploading}>
+          <button type="submit" disabled={!file || uploading || generatingThumbnail}>
             Publish video
           </button>
           {message && <p role="status">{message}</p>}

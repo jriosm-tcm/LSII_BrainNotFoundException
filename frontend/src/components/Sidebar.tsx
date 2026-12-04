@@ -30,6 +30,9 @@ export function Sidebar() {
       <NavLink className={navClass} to="/my-videos">
         ▣ <span>My videos</span>
       </NavLink>
+      <NavLink className={navClass} to="/library?list=liked">
+        ♥ <span>My video lists</span>
+      </NavLink>
       <NavLink className={navClass} to="/studio">
         ▥ <span>ProTube Studio</span>
       </NavLink>
