@@ -38,8 +38,21 @@ function WatchVideo({ id }: { id: string }) {
     );
   }
 
+  const recommended = value
+    .filter((item) => item.id !== video.id)
+    .map((item) => ({
+      item,
+      score: (item.category === video.category ? 3 : 0)
+        + (item.channel === video.channel ? 2 : 0)
+        + (item.tags ?? []).filter((tag) => (video.tags ?? []).includes(tag)).length,
+    }))
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 8)
+    .map(({ item }) => item);
+
   return (
-    <section className="player-section">
+    <div className="watch-layout">
+      <section className="player-section">
       <Link className="back-button" to={catalogPath(query)} onClick={() => setSelectedVideo(null)}>
         ← Back to explore
       </Link>
@@ -71,6 +84,28 @@ function WatchVideo({ id }: { id: string }) {
         </div>
       )}
       <VideoExtras video={video} auth={auth} onUpdated={setSelectedVideo} onOpenProfile={openProfile} />
-    </section>
+      </section>
+      <aside className="watch-recommendations" aria-label="Recommended videos">
+        <h2>Recommended videos</h2>
+        {recommended.length === 0 && <p className="watch-recommendations-empty">More videos will appear here as creators upload them.</p>}
+        {recommended.map((suggestion) => (
+          <Link
+            key={suggestion.id}
+            to={'/watch/' + encodeURIComponent(suggestion.id)}
+            onClick={() => { setSelectedVideo(suggestion); setPlaybackError(false); window.scrollTo(0, 0); }}
+            className="watch-recommendation"
+          >
+            {suggestion.thumbnailUrl
+              ? <img src={mediaUrl(suggestion.thumbnailUrl)} alt="" loading="lazy" />
+              : <span className="watch-recommendation-placeholder" aria-hidden="true">▶</span>}
+            <span className="watch-recommendation-info">
+              <strong>{suggestion.title}</strong>
+              <small>{suggestion.channel}</small>
+              <small>{suggestion.category || 'Other'}</small>
+            </span>
+          </Link>
+        ))}
+      </aside>
+    </div>
   );
 }
