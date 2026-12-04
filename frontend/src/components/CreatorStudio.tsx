@@ -26,7 +26,7 @@ export function CreatorStudio({ auth }: { auth: Auth }) {
 
   useEffect(() => {
     let active = true;
-    getMyVideos(auth.header).then(response => {
+    getMyVideos().then(response => {
       if (!active) return;
       setVideos(response.data);
       setSelectedId(previous => response.data.some(video => video.id === previous)
@@ -36,7 +36,7 @@ export function CreatorStudio({ auth }: { auth: Auth }) {
       if (active) { setMessage('Could not load your videos.'); setLoading(false); }
     });
     return () => { active = false; };
-  }, [auth.header]);
+  }, [auth.email]);
 
   useEffect(() => {
     if (!selected) {
@@ -51,11 +51,11 @@ export function CreatorStudio({ auth }: { auth: Auth }) {
     setMessage('');
     let active = true;
     setStats(null);
-    getCreatorVideoStats(selected.id, auth.header).then(response => {
+    getCreatorVideoStats(selected.id).then(response => {
       if (active) setStats(response.data);
     }).catch(() => { if (active) setMessage('Could not load analytics for this video.'); });
     return () => { active = false; };
-  }, [selectedId, auth.header, selected?.id]);
+  }, [selectedId, auth.email, selected?.id]);
 
   const save = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -69,9 +69,9 @@ export function CreatorStudio({ auth }: { auth: Auth }) {
         setBusy(false);
         return;
       }
-      await editVideo(selected.id, title.trim(), description, auth.header, tagList, category);
-      if (thumbnail) await uploadVideoThumbnail(selected.id, thumbnail, auth.header);
-      const response = await getMyVideos(auth.header);
+      await editVideo(selected.id, title.trim(), description, tagList, category);
+      if (thumbnail) await uploadVideoThumbnail(selected.id, thumbnail);
+      const response = await getMyVideos();
       setVideos(response.data);
       setThumbnail(null);
       setThumbnailVersion(current => current + 1);

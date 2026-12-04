@@ -14,9 +14,14 @@ public class ProfileService {
         this.users = users;
     }
 
-    public record Profile(String email, String description, String avatarUrl) {
+    public record Profile(String email, String description, String avatarUrl, String username) {
         public static Profile from(AppUser user) {
-            return new Profile(user.getEmail(), user.getDescription(), user.getAvatarUrl());
+            return new Profile(
+                    user.getEmail(),
+                    user.getDescription(),
+                    user.getAvatarUrl(),
+                    user.getUsername() == null ? "" : user.getUsername()
+            );
         }
     }
 
@@ -26,10 +31,27 @@ public class ProfileService {
     }
 
     @Transactional
-    public Optional<Profile> update(String email, String description) {
+    public Optional<Profile> update(
+            String email,
+            String description,
+            String username
+    ) {
+        String normalized = AppUser.normalizeUsername(username);
+
         return users.findByEmailIgnoreCase(email).map(user -> {
+            boolean occupiedByAnotherUser = users.findByUsername(normalized)
+                    .filter(existing ->
+                            !existing.getEmail().equalsIgnoreCase(user.getEmail()))
+                    .isPresent();
+
+            if (occupiedByAnotherUser) {
+                throw new IllegalStateException("Username already in use");
+            }
+
+            user.setUsername(normalized);
             user.setDescription(description == null ? "" : description);
-            return Profile.from(users.save(user));
+
+            return Profile.from(users.saveAndFlush(user));
         });
     }
 }

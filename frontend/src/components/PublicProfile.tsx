@@ -19,7 +19,8 @@ export function PublicProfile({ email, onWatch }: { email: string; onWatch: (vid
     Promise.all([getPublicProfile(email), getVideos()]).then(([profileResponse, videosResponse]) => {
       if (!active) return;
       setProfile(profileResponse.data);
-      setVideos(videosResponse.data.filter(video => video.channel.toLowerCase() === email.toLowerCase()));
+      const currentName = profileResponse.data.username || profileResponse.data.email;
+      setVideos(videosResponse.data.filter(video => video.channel.toLowerCase() === currentName.toLowerCase()));
       setStatus('ready');
     }).catch(error => {
       if (!active) return;

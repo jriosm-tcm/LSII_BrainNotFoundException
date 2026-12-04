@@ -1,13 +1,18 @@
 import { renderHook, waitFor } from '@testing-library/react';
-import { useAllVideos } from '../useAllVideos';
+import { useAllVideos } from '../hooks/useAllVideos';
 import { getVideos } from '../api/videos';
 
 jest.mock('../api/videos', () => ({ getVideos: jest.fn() }));
 
 const video = {
-  id: '1', title: 'Search result', description: '',
-  channel: 'creator@example.com', videoUrl: '/media/1.mp4',
-  thumbnailUrl: '', category: 'Education', tags: [],
+  id: '1',
+  title: 'Search result',
+  description: '',
+  channel: 'creator@example.com',
+  videoUrl: '/media/1.mp4',
+  thumbnailUrl: '',
+  category: 'Education',
+  tags: [],
 };
 
 describe('video search hook (US-04 and US-08)', () => {

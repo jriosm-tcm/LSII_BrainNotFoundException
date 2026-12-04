@@ -18,11 +18,12 @@ public class AuthService {
         this.encoder = encoder;
     }
 
-    public Optional<String> register(String email, String password) {
+    public Optional<String> register(String email, String password, String username) {
         String normalizedEmail = email.trim().toLowerCase(Locale.ROOT);
-        if (users.existsByEmailIgnoreCase(normalizedEmail)) return Optional.empty();
+        String normalizedUsername = AppUser.normalizeUsername(username);
+        if (users.existsByEmailIgnoreCase(normalizedEmail)||users.existsByUsername(normalizedUsername)) return Optional.empty();
         try {
-            users.saveAndFlush(new AppUser(normalizedEmail, encoder.encode(password)));
+            users.saveAndFlush(new AppUser(normalizedEmail, encoder.encode(password), normalizedUsername));
             return Optional.of(normalizedEmail);
         } catch (DataIntegrityViolationException duplicateEmail) {
             return Optional.empty();

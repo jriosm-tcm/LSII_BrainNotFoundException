@@ -3,18 +3,28 @@ import { CreatorStudio } from '../CreatorStudio';
 import { editVideo, getCreatorVideoStats, getMyVideos, uploadVideoThumbnail } from '../../api/videos';
 
 jest.mock('../../api/videos', () => ({
-  editVideo: jest.fn(), getCreatorVideoStats: jest.fn(), getMyVideos: jest.fn(),
+  editVideo: jest.fn(),
+  getCreatorVideoStats: jest.fn(),
+  getMyVideos: jest.fn(),
   uploadVideoThumbnail: jest.fn(),
 }));
 
-const auth = { email: 'creator@example.com', header: 'Basic example' };
+const auth = { email: 'creator@example.com' };
 const video = {
-  id: '11', title: 'Original tutorial', description: 'Original description',
-  channel: auth.email, videoUrl: '/media/11.mp4', thumbnailUrl: '',
-  tags: ['java'], category: 'Education',
+  id: '11',
+  title: 'Original tutorial',
+  description: 'Original description',
+  channel: auth.email,
+  videoUrl: '/media/11.mp4',
+  thumbnailUrl: '',
+  tags: ['java'],
+  category: 'Education',
 };
 const stats = {
-  views: 7, comments: 2, viewsLast28Days: 4, timezone: 'UTC',
+  views: 7,
+  comments: 2,
+  viewsLast28Days: 4,
+  timezone: 'UTC',
   dailyViews: [{ date: '2026-12-01', views: 4 }],
 };
 
@@ -43,9 +53,9 @@ describe('creator studio (US-07 and US-11)', () => {
     fireEvent.change(screen.getByLabelText(/Tags \(comma-separated/i), { target: { value: 'java, spring' } });
     fireEvent.change(screen.getByLabelText('Category'), { target: { value: 'Technology' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
-    await waitFor(() => expect(editVideo).toHaveBeenCalledWith(
-      '11', 'New title', 'New description', auth.header, ['java', 'spring'], 'Technology',
-    ));
+    await waitFor(() =>
+      expect(editVideo).toHaveBeenCalledWith('11', 'New title', 'New description', ['java', 'spring'], 'Technology')
+    );
   });
 
   it('rejects invalid tag lists before reaching backend', async () => {

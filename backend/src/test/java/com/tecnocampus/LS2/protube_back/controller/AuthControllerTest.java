@@ -16,10 +16,10 @@ class AuthControllerTest {
     @Test
     void registrationRespondsCreated() {
         AuthService service = mock(AuthService.class);
-        when(service.register("person@example.com", "password123"))
+        when(service.register("person@example.com", "password123", "person_123"))
                 .thenReturn(Optional.of("person@example.com"));
         var result = new AuthController(service, mock(CreatorIdentityService.class))
-                .register(new AuthController.Registration("person@example.com", "password123"));
+                .register(new AuthController.Registration("person@example.com", "password123", "person_123"));
         assertEquals(201, result.getStatusCode().value());
         assertEquals(Map.of("email", "person@example.com"), result.getBody());
     }
@@ -41,7 +41,7 @@ class AuthControllerTest {
         AuthController controller = new AuthController(
                 new AuthService(repository, new BCryptPasswordEncoder()),
                 mock(CreatorIdentityService.class));
-        var response = controller.register(new AuthController.Registration("TEST@example.com", "password123"));
+        var response = controller.register(new AuthController.Registration("TEST@example.com", "password123", "test_123"));
         assertEquals(HttpStatus.CONFLICT, response.getStatusCode());
         verify(repository, never()).saveAndFlush(any());
     }

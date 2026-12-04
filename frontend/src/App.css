@@ -195,4 +195,14 @@ html body{background:#0b0b0c!important;color:#f5f5f5!important}
 .comment-reply-form{max-width:650px}
 .comment-actions{flex-wrap:wrap}
 .not-found-page{padding-top:36px}
+/* Router links reuse the existing navigation and button styles. */
+a.brand,a.account-toggle,a.nav-item,a.back-button,a.studio-link{text-decoration:none}
+a.brand:hover{color:#fff}
+a.account-toggle:hover{color:#f7f7f7}
+.auth-switch a{color:#78ff51;font-weight:800;padding-left:5px;text-decoration:none}
+a.back-button{display:inline-block}
+a.back-button:hover{color:#aaaab1}
+a.studio-link:hover{color:#101410}
+a.studio-link{display:inline-flex}
+a:focus-visible{outline:2px solid #53fc18;outline-offset:2px}
 @media(max-width:650px){.public-profile-header{align-items:flex-start;flex-direction:column;padding:19px}.public-profile-avatar{width:75px;height:75px}.comment-reply{margin-left:12px;padding-left:10px}}

@@ -13,19 +13,38 @@ public class CreatorIdentityService {
         this.users = users;
     }
 
-    /** The public identifier is separate from the login email; existing DB rows need no migration. */
     public String handleFor(String email) {
         return users.findByEmailIgnoreCase(email)
-                .map(user -> "creator-" + user.getId())
+                .map(user -> {
+                    String username = user.getUsername();
+
+                    return username == null || username.isBlank()
+                            ? "creator-" + user.getId()
+                            : username;
+                })
                 .orElse("Legacy creator");
     }
 
     public Optional<AppUser> findByHandle(String handle) {
-        if (handle == null || !handle.matches("creator-[0-9]+")) return Optional.empty();
-        try {
-            return users.findById(Long.parseLong(handle.substring("creator-".length())));
-        } catch (NumberFormatException ex) {
+        if (handle == null) return Optional.empty();
+
+        String normalized = handle.trim()
+                .toLowerCase(java.util.Locale.ROOT);
+
+        if (normalized.matches("creator-[0-9]+")) {
+            try {
+                return users.findById(Long.parseLong(
+                        normalized.substring("creator-".length())
+                ));
+            } catch (NumberFormatException ex) {
+                return Optional.empty();
+            }
+        }
+
+        if (!normalized.matches("[a-z0-9_]{3,30}")) {
             return Optional.empty();
         }
+
+        return users.findByUsername(normalized);
     }
 }

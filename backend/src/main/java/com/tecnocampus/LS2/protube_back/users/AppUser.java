@@ -15,10 +15,38 @@ public class AppUser {
     private String description = "";
     @Column(nullable = false, length = 500)
     private String avatarUrl = "";
+    @Column(name = "username", length = 30, unique = true)
+    private String username;
     protected AppUser() {}
     public AppUser(String email, String passwordHash) {
         this.email = email;
         this.passwordHash = passwordHash;
+    }
+    public AppUser(String email, String passwordHash, String username) {
+        this(email, passwordHash);
+        setUsername(username);
+    }
+
+    public String getUsername() {
+        return username;
+    }
+
+    public void setUsername(String username) {
+        this.username = normalizeUsername(username);
+    }
+
+    public static String normalizeUsername(String value) {
+        String normalized = value == null
+                ? ""
+                : value.trim().toLowerCase(java.util.Locale.ROOT);
+
+        if (!normalized.matches("[a-z0-9_]{3,30}")) {
+            throw new IllegalArgumentException(
+                    "Username must contain 3 to 30 letters, numbers or underscores"
+            );
+        }
+
+        return normalized;
     }
     public String getDescription() { return description; }
     public String getAvatarUrl() { return avatarUrl; }

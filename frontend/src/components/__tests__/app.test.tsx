@@ -1,14 +1,22 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import App from '../../App';
-import { useAllVideos } from '../../useAllVideos';
-import { getCurrentUser } from '../../api/auth';
+import { useAllVideos } from '../../hooks/useAllVideos';
+import { getCurrentUser, login, logout, register } from '../../api/auth';
+import { SESSION_EXPIRED_EVENT } from '../../api/client';
 import { getProfile } from '../../api/profile';
+import { getMyVideos, trackVideoOpen, uploadVideo } from '../../api/videos';
 
-jest.mock('../../useAllVideos', () => ({ useAllVideos: jest.fn() }));
-jest.mock('../../api/auth', () => ({ getCurrentUser: jest.fn(), register: jest.fn() }));
+jest.mock('../../hooks/useAllVideos', () => ({ useAllVideos: jest.fn() }));
+jest.mock('../../api/auth', () => ({
+  getCurrentUser: jest.fn(),
+  login: jest.fn(),
+  logout: jest.fn(),
+  register: jest.fn(),
+}));
 jest.mock('../../api/profile', () => ({ getProfile: jest.fn() }));
 jest.mock('../../api/videos', () => ({
-  uploadVideo: jest.fn(), trackVideoOpen: jest.fn().mockResolvedValue({}),
+  uploadVideo: jest.fn(),
+  trackVideoOpen: jest.fn().mockResolvedValue({}),
   getMyVideos: jest.fn().mockResolvedValue({ data: [] }),
 }));
 jest.mock('../VideoExtras', () => ({
@@ -21,63 +29,196 @@ jest.mock('../ProfileEditor', () => ({
   ProfileEditor: () => <div>Profile editor</div>,
 }));
 jest.mock('../PublicProfile', () => ({
-  PublicProfile: () => <div>Public creator</div>,
+  PublicProfile: ({ email }: { email: string }) => <div>Public creator: {email}</div>,
 }));
 
 const video = {
-  id: '7', title: 'Video tutorial', description: 'Watch and learn',
-  channel: 'creator@example.com', videoUrl: '/media/7.mp4',
-  thumbnailUrl: '', category: 'Education', tags: ['java'],
+  id: '7',
+  title: 'Video tutorial',
+  description: 'Watch and learn',
+  channel: 'creator@example.com',
+  videoUrl: '/media/7.mp4',
+  thumbnailUrl: '',
+  category: 'Education',
+  tags: ['java'],
 };
 
 describe('ProTube navigation and authentication (US-01, US-02, US-05)', () => {
   beforeEach(() => {
     window.history.replaceState({}, '', '/');
-    jest.clearAllMocks();
+    jest.resetAllMocks();
     jest.mocked(useAllVideos).mockReturnValue({
-      loading: 'success', value: [video], message: '',
+      loading: 'success',
+      value: [video],
+      message: '',
     });
     jest.mocked(getProfile).mockResolvedValue({
       data: { email: 'creator@example.com', description: '', avatarUrl: '' },
     } as never);
+    jest.mocked(getCurrentUser).mockRejectedValue({ isAxiosError: true, response: { status: 401 } });
+    jest.mocked(login).mockResolvedValue({ data: { email: 'creator@example.com', publicName: 'creator-1' } } as never);
+    jest.mocked(logout).mockResolvedValue({} as never);
+    jest.mocked(getMyVideos).mockResolvedValue({ data: [] } as never);
+    jest.mocked(uploadVideo).mockResolvedValue({} as never);
+    jest.mocked(trackVideoOpen).mockResolvedValue({} as never);
   });
 
-  it('lists catalog and opens a shareable video URL', () => {
+  async function renderApp() {
+    const result = render(<App />);
+    await act(async () => {});
+    return result;
+  }
+
+  async function logIn() {
+    await screen.findByLabelText('Email address');
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Log in' })).toBeEnabled());
+    fireEvent.change(screen.getByLabelText('Email address'), { target: { value: 'creator@example.com' } });
+    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'longpassword' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Log in' }));
+    await screen.findByRole('link', { name: /My account/ });
+  }
+
+  it('restores a server session on a private-page refresh without showing login', async () => {
+    window.history.replaceState({}, '', '/studio');
+    jest.mocked(getCurrentUser).mockResolvedValue({
+      data: { email: 'creator@example.com', publicName: 'creator-1' },
+    } as never);
+    await renderApp();
+    expect(screen.getByTestId('studio')).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Welcome back' })).not.toBeInTheDocument();
+    expect(login).not.toHaveBeenCalled();
+    expect(window.sessionStorage.length).toBe(0);
+    expect(window.localStorage.length).toBe(0);
+  });
+
+  it('waits for the initial session check before redirecting a private page', async () => {
+    window.history.replaceState({}, '', '/studio');
+    let finish!: (value: never) => void;
+    jest.mocked(getCurrentUser).mockReturnValue(
+      new Promise((resolve) => {
+        finish = resolve;
+      })
+    );
     render(<App />);
+    expect(screen.getByText('Checking session...')).toBeInTheDocument();
+    expect(window.location.pathname).toBe('/studio');
+    await act(async () => {
+      finish({ data: { email: 'creator@example.com' } } as never);
+    });
+    expect(screen.getByTestId('studio')).toBeInTheDocument();
+  });
+
+  it('keeps network errors distinct from an absent session', async () => {
+    window.history.replaceState({}, '', '/profile');
+    jest.mocked(getCurrentUser).mockRejectedValue(new Error('offline'));
+    await renderApp();
+    expect(screen.getByRole('alert')).toHaveTextContent('Could not check your session');
+    expect(window.location.pathname).toBe('/profile');
+    expect(screen.queryByRole('heading', { name: 'Welcome back' })).not.toBeInTheDocument();
+  });
+
+  it('returns to login when a protected API request reports an expired session', async () => {
+    window.history.replaceState({}, '', '/studio');
+    jest.mocked(getCurrentUser).mockResolvedValue({ data: { email: 'creator@example.com' } } as never);
+    await renderApp();
+    act(() => {
+      window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT));
+    });
+    expect(await screen.findByRole('heading', { name: 'Welcome back' })).toBeInTheDocument();
+  });
+
+  it('keeps the user signed in when the server could not invalidate the session', async () => {
+    window.history.replaceState({}, '', '/studio');
+    jest.mocked(getCurrentUser).mockResolvedValue({ data: { email: 'creator@example.com' } } as never);
+    jest.mocked(logout).mockRejectedValue(new Error('offline'));
+    await renderApp();
+    fireEvent.click(screen.getByRole('button', { name: 'Log out' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not log out');
+    expect(screen.getByTestId('studio')).toBeInTheDocument();
+  });
+
+  it('lists catalog and opens a shareable video URL', async () => {
+    await renderApp();
     fireEvent.click(screen.getByRole('button', { name: /Video tutorial/ }));
     expect(window.location.pathname).toBe('/watch/7');
     expect(screen.getByRole('heading', { name: 'Video tutorial' })).toBeInTheDocument();
     expect(screen.getByTestId('video-extras')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: /Back to explore/ }));
+    fireEvent.click(screen.getByRole('link', { name: /Back to explore/ }));
     expect(window.location.pathname).toBe('/');
   });
 
-  it('search keystrokes do not create browser history entries', () => {
-    render(<App />);
+  it('search keystrokes do not create browser history entries', async () => {
+    await renderApp();
     const initialHistoryLength = window.history.length;
     fireEvent.change(screen.getByLabelText('Search videos'), { target: { value: 'minecraft' } });
     fireEvent.change(screen.getByLabelText('Search videos'), { target: { value: 'minecraft tutorial' } });
     expect(window.history.length).toBe(initialHistoryLength);
   });
 
-  it('displays a not-found page for an unknown video', () => {
+  it('shows a clicked video immediately even if the catalog is being fetched again', async () => {
+    await renderApp();
+    jest.mocked(useAllVideos).mockReturnValue({ loading: 'loading', value: [], message: '' });
+    fireEvent.click(screen.getByRole('button', { name: /Video tutorial/ }));
+    expect(screen.getByRole('heading', { name: video.title })).toBeInTheDocument();
+    expect(screen.getByTestId('video-extras')).toBeInTheDocument();
+  });
+
+  it('keeps the search text across playback, authentication and private pages', async () => {
+    window.history.replaceState({}, '', '/?q=java');
+    await renderApp();
+    fireEvent.click(screen.getByRole('button', { name: /Video tutorial/ }));
+    expect(screen.getByLabelText('Search videos')).toHaveValue('java');
+    fireEvent.click(screen.getByRole('link', { name: /My profile/ }));
+    await logIn();
+    expect(screen.getByLabelText('Search videos')).toHaveValue('java');
+    fireEvent.click(screen.getAllByRole('button', { name: 'Log out' })[0]);
+    await screen.findByRole('link', { name: /Log in \/ Sign up/ });
+    expect(screen.getByLabelText('Search videos')).toHaveValue('java');
+    await waitFor(() => expect(window.location.search).toBe('?q=java'));
+    fireEvent.click(screen.getByRole('link', { name: 'ProTube home' }));
+    expect(screen.getByLabelText('Search videos')).toHaveValue('');
+  });
+
+  it('keeps the upload draft while visiting another page and clears it after publishing', async () => {
+    window.history.replaceState({}, '', '/upload');
+    await renderApp();
+    await logIn();
+    fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'Draft title' } });
+    fireEvent.change(screen.getByLabelText('Description'), { target: { value: 'Draft description' } });
+    fireEvent.change(screen.getByLabelText('Category'), { target: { value: 'Education' } });
+    fireEvent.change(screen.getByLabelText(/Tags \(comma-separated/), { target: { value: 'java' } });
+    const file = new File(['video'], 'draft.mp4', { type: 'video/mp4' });
+    fireEvent.change(screen.getByLabelText(/Video file/), { target: { files: [file] } });
+    fireEvent.click(screen.getByRole('link', { name: /My profile/ }));
+    fireEvent.click(screen.getByRole('link', { name: /Upload video/ }));
+    expect(screen.getByLabelText('Title')).toHaveValue('Draft title');
+    expect(screen.getByLabelText('Description')).toHaveValue('Draft description');
+    expect(screen.getByLabelText('Category')).toHaveValue('Education');
+    expect(screen.getByLabelText(/Tags \(comma-separated/)).toHaveValue('java');
+    fireEvent.submit(screen.getByRole('button', { name: 'Publish video' }).closest('form')!);
+    await screen.findByRole('heading', { name: 'My videos' });
+    expect(jest.mocked(uploadVideo).mock.calls[0][0].get('file')).toBe(file);
+    fireEvent.click(screen.getByRole('link', { name: /Upload video/ }));
+    expect(screen.getByLabelText('Title')).toHaveValue('');
+    expect(screen.getByLabelText('Description')).toHaveValue('');
+    expect(screen.getByRole('button', { name: 'Publish video' })).toBeDisabled();
+  });
+
+  it('displays a not-found page for an unknown video', async () => {
     window.history.replaceState({}, '', '/watch/999999');
-    render(<App />);
+    await renderApp();
     expect(screen.getByRole('heading', { name: 'Video not found' })).toBeInTheDocument();
   });
 
-  it('displays a not-found page for unknown URL', () => {
+  it('displays a not-found page for unknown URL', async () => {
     window.history.replaceState({}, '', '/something-missing');
-    render(<App />);
+    await renderApp();
     expect(screen.getByRole('heading', { name: 'Page not found' })).toBeInTheDocument();
   });
 
-  it('requires login after a private-page reload and returns to destination', async () => {
+  it('requires login without a server session and returns to destination', async () => {
     window.history.replaceState({}, '', '/studio');
-    jest.mocked(getCurrentUser).mockResolvedValue({
-      data: { email: 'creator@example.com' },
-    } as never);
-    render(<App />);
+    await renderApp();
     expect(screen.getByRole('heading', { name: 'Welcome back' })).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('Email address'), {
       target: { value: 'creator@example.com' },
@@ -92,10 +233,13 @@ describe('ProTube navigation and authentication (US-01, US-02, US-05)', () => {
 
   it('rejects invalid login credentials with a user-facing error', async () => {
     window.history.replaceState({}, '', '/login');
-    jest.mocked(getCurrentUser).mockRejectedValue(Object.assign(new Error('Unauthorized'), {
-      isAxiosError: true, response: { status: 401, data: {} },
-    }));
-    render(<App />);
+    jest.mocked(login).mockRejectedValue(
+      Object.assign(new Error('Unauthorized'), {
+        isAxiosError: true,
+        response: { status: 401, data: {} },
+      })
+    );
+    await renderApp();
     fireEvent.change(screen.getByLabelText('Email address'), {
       target: { value: 'nobody@example.com' },
     });
@@ -104,5 +248,135 @@ describe('ProTube navigation and authentication (US-01, US-02, US-05)', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: 'Log in' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Invalid email or password');
+  });
+
+  it.each(['/profile', '/upload', '/my-videos', '/studio'])(
+    'protects direct access to %s without fetching the catalog',
+    async (path) => {
+      window.history.replaceState({}, '', path);
+      await renderApp();
+      expect(window.location.pathname).toBe('/login');
+      expect(screen.getByRole('heading', { name: 'Welcome back' })).toBeInTheDocument();
+      expect(useAllVideos).not.toHaveBeenCalled();
+      expect(getMyVideos).not.toHaveBeenCalled();
+    }
+  );
+
+  it('keeps the private destination when switching from login to registration', async () => {
+    window.history.replaceState({}, '', '/upload');
+    await renderApp();
+    fireEvent.click(screen.getByRole('link', { name: 'Sign up' }));
+    expect(screen.getByRole('heading', { name: 'Create your account' })).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Username'), { target: { value: 'creator_123' } });
+    fireEvent.change(screen.getByLabelText('Email address'), { target: { value: 'creator@example.com' } });
+    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'longpassword' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Create account' }));
+    await screen.findByRole('heading', { name: 'Upload video' });
+    expect(register).toHaveBeenCalledWith('creator@example.com', 'longpassword', 'creator_123');
+    expect(window.location.pathname).toBe('/upload');
+    expect(screen.getByRole('link', { name: /Upload video/ })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('link', { name: /Home/ })).not.toHaveAttribute('aria-current');
+  });
+
+  it('restores a search from the URL and preserves it when returning from a video', async () => {
+    window.history.replaceState({}, '', '/?q=java%20tutorial');
+    await renderApp();
+    expect(screen.getByLabelText('Search videos')).toHaveValue('java tutorial');
+    expect(useAllVideos).toHaveBeenLastCalledWith('java tutorial');
+    fireEvent.click(screen.getByRole('button', { name: /Video tutorial/ }));
+    expect(useAllVideos).toHaveBeenLastCalledWith();
+    fireEvent.click(screen.getByRole('link', { name: /Back to explore/ }));
+    expect(screen.getByLabelText('Search videos')).toHaveValue('java tutorial');
+  });
+
+  it('reacts to browser back and forward navigation', async () => {
+    await renderApp();
+    fireEvent.click(screen.getByRole('button', { name: /Video tutorial/ }));
+    act(() => window.history.back());
+    await screen.findByRole('heading', { name: /Explore videos/ });
+    act(() => window.history.forward());
+    await screen.findByRole('heading', { name: video.title });
+  });
+
+  it('opens a creator route with a decoded parameter', async () => {
+    window.history.replaceState({}, '', '/users/creator%40example.com');
+    await renderApp();
+    expect(screen.getByText('Public creator: creator@example.com')).toBeInTheDocument();
+    expect(useAllVideos).not.toHaveBeenCalled();
+  });
+
+  it('opens a public video directly, reports playback errors, and links to its creator', async () => {
+    window.history.replaceState({}, '', '/watch/7');
+    const { container } = await renderApp();
+    expect(screen.getByRole('heading', { name: video.title })).toBeInTheDocument();
+    fireEvent.error(container.querySelector('video')!);
+    expect(screen.getByRole('alert')).toHaveTextContent('This video could not be played');
+    fireEvent.click(screen.getByRole('button', { name: video.channel }));
+    expect(window.location.pathname).toBe('/users/creator%40example.com');
+  });
+
+  it('searches from another page and clears the query through Home', async () => {
+    window.history.replaceState({}, '', '/watch/7');
+    await renderApp();
+    fireEvent.change(screen.getByLabelText('Search videos'), { target: { value: 'java' } });
+    expect(window.location.pathname).toBe('/');
+    expect(window.location.search).toBe('?q=java');
+    fireEvent.click(screen.getByRole('link', { name: /Home/ }));
+    expect(screen.getByLabelText('Search videos')).toHaveValue('');
+  });
+
+  it('uploads metadata and file, then opens the private library', async () => {
+    window.history.replaceState({}, '', '/upload');
+    jest.mocked(getMyVideos).mockResolvedValue({ data: [video] } as never);
+    await renderApp();
+    await logIn();
+    fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'New video' } });
+    fireEvent.change(screen.getByLabelText('Description'), { target: { value: 'Description' } });
+    fireEvent.change(screen.getByLabelText('Category'), { target: { value: 'Education' } });
+    fireEvent.change(screen.getByLabelText(/Tags \(comma-separated/), { target: { value: 'java, tutorial' } });
+    const file = new File(['video'], 'test.mp4', { type: 'video/mp4' });
+    fireEvent.change(screen.getByLabelText(/Video file/), { target: { files: [file] } });
+    fireEvent.submit(screen.getByRole('button', { name: 'Publish video' }).closest('form')!);
+    await screen.findByRole('heading', { name: 'My videos' });
+    expect(await screen.findByRole('button', { name: /Video tutorial/ })).toBeInTheDocument();
+    const [form] = jest.mocked(uploadVideo).mock.calls[0];
+    expect(form.get('file')).toBe(file);
+    expect(form.get('title')).toBe('New video');
+    expect(form.get('description')).toBe('Description');
+    expect(form.get('category')).toBe('Education');
+    expect(form.get('tags')).toBe('java,tutorial');
+    fireEvent.click(screen.getByRole('button', { name: /Video tutorial/ }));
+    expect(window.location.pathname).toBe('/watch/7');
+  });
+
+  it('validates tags before uploading and allows retry after a failed upload', async () => {
+    window.history.replaceState({}, '', '/upload');
+    jest.mocked(uploadVideo).mockRejectedValue(new Error('Offline'));
+    await renderApp();
+    await logIn();
+    fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'New video' } });
+    fireEvent.change(screen.getByLabelText(/Video file/), {
+      target: { files: [new File(['video'], 'test.mp4', { type: 'video/mp4' })] },
+    });
+    fireEvent.change(screen.getByLabelText(/Tags \(comma-separated/), { target: { value: 'x'.repeat(31) } });
+    fireEvent.submit(screen.getByRole('button', { name: 'Publish video' }).closest('form')!);
+    expect(screen.getByRole('status')).toHaveTextContent('Add up to 10 tags');
+    expect(uploadVideo).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByLabelText(/Tags \(comma-separated/), { target: { value: '' } });
+    fireEvent.submit(screen.getByRole('button', { name: 'Publish video' }).closest('form')!);
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Upload failed'));
+    expect(screen.getByRole('button', { name: 'Publish video' })).toBeEnabled();
+  });
+
+  it.each(['header', 'profile'])('ends the session from %s and protects private pages again', async (source) => {
+    window.history.replaceState({}, '', '/profile');
+    await renderApp();
+    await logIn();
+    expect(screen.getByText('Profile editor')).toBeInTheDocument();
+    fireEvent.click(screen.getAllByRole('button', { name: 'Log out' })[source === 'header' ? 0 : 1]);
+    await waitFor(() => expect(window.location.pathname).toBe('/'));
+    expect(await screen.findByRole('link', { name: /Log in \/ Sign up/ })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('link', { name: /My videos/ }));
+    expect(await screen.findByRole('heading', { name: 'Welcome back' })).toBeInTheDocument();
   });
 });

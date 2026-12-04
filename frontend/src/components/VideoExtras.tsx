@@ -47,7 +47,7 @@ export function VideoExtras({ video, auth, onUpdated, onOpenProfile }: {
     event.preventDefault();
     if (!auth || replyTo === null || !replyText.trim()) return;
     try {
-      const response = await postReply(video.id, replyTo, replyText.trim(), auth.header);
+      const response = await postReply(video.id, replyTo, replyText.trim());
       setComments(current => [...current, response.data]);
       setReplyText('');
       setReplyTo(null);
@@ -57,7 +57,7 @@ export function VideoExtras({ video, auth, onUpdated, onOpenProfile }: {
   const toggleLike = async (id: number) => {
     if (!auth) return;
     try {
-      const response = await updateLike(video.id, id, auth.header);
+      const response = await updateLike(video.id, id);
       setLikes(current => ({ ...current, [id]: response.data.likes }));
     } catch { setMessage('Could not update like'); }
   };
@@ -66,7 +66,7 @@ export function VideoExtras({ video, auth, onUpdated, onOpenProfile }: {
     event.preventDefault();
     if (!auth || !content.trim()) return;
     try {
-      const response = await createComment(video.id, content.trim(), auth.header);
+      const response = await createComment(video.id, content.trim());
       setComments(current => [...current, response.data]);
       setContent('');
       setMessage('');
@@ -77,7 +77,7 @@ export function VideoExtras({ video, auth, onUpdated, onOpenProfile }: {
     event.preventDefault();
     if (!auth) return;
     try {
-      await editVideo(video.id, title, description, auth.header);
+      await editVideo(video.id, title, description);
       onUpdated({ ...video, title, description });
       setEditing(false);
       setMessage('Video information updated');

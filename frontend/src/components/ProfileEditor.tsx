@@ -2,37 +2,75 @@ import { useEffect, useState } from 'react';
 import { getProfile, updateProfile, uploadAvatar } from '../api/profile';
 import type { Auth } from '../types';
 import { getEnv } from '../utils/Env';
+import axios from 'axios';
+import type { Profile } from '../api/profile';
 
-export function ProfileEditor({ auth, onAvatarChange }: { auth: Auth; onAvatarChange?: (avatarUrl: string) => void }) {
+export function ProfileEditor({ auth, onAvatarChange, onProfileChange, }: {
+  auth: Auth;
+  onAvatarChange?: (avatarUrl: string) => void;
+  onProfileChange?: (profile: Profile) => void;
+}) {
   const [description, setDescription] = useState('');
   const [avatarUrl, setAvatarUrl] = useState('');
   const [file, setFile] = useState<File | null>(null);
   const [message, setMessage] = useState('');
   const [saving, setSaving] = useState(false);
+  const [username, setUsername] = useState('');
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    getProfile(auth.header).then(response => {
+    let active = true;
+    setLoading(true);
+    getProfile().then(response => {
+      if (!active) return;
+      setUsername(response.data.username);
       setDescription(response.data.description);
       setAvatarUrl(response.data.avatarUrl);
-    }).catch(() => setMessage('Could not load profile'));
-  }, [auth.header]);
+      setLoading(false);
+    }).catch(() => {
+      if (active) setMessage('Could not load profile');
+    });
+    return () => { active = false; };
+  }, [auth.email]);
 
   const save = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (saving || loading) return;
     setSaving(true);
     setMessage('');
     try {
-      let nextAvatar = avatarUrl;
+      const response = await updateProfile({
+        username: username.trim(),
+        description,
+      });
+      setUsername(response.data.username);
+      setAvatarUrl(response.data.avatarUrl);
+      onProfileChange?.(response.data);
+
+      let nextAvatar = response.data.avatarUrl;
       if (file) {
-        const uploaded = await uploadAvatar(file, auth.header);
-        nextAvatar = uploaded.data.avatarUrl;
-        setAvatarUrl(nextAvatar);
-        setFile(null);
+        try {
+          const uploaded = await uploadAvatar(file);
+          nextAvatar = uploaded.data.avatarUrl;
+          setAvatarUrl(nextAvatar);
+          setFile(null);
+        } catch {
+          setMessage(
+            'Username and biography saved, but the picture could not be uploaded. ' +
+            'Use a PNG or JPEG under 2 MB.'
+          );
+          return;
+        }
       }
-      await updateProfile({ description }, auth.header);
       onAvatarChange?.(nextAvatar);
       setMessage('Profile saved successfully');
-    } catch { setMessage('Could not save profile. Use a PNG or JPEG under 2 MB.'); }
+    } catch (error) {
+      setMessage(
+        axios.isAxiosError(error)
+          ? error.response?.data?.error || 'Could not save profile'
+          : 'Could not save profile'
+      );
+    }
     finally { setSaving(false); }
   };
 
@@ -44,10 +82,24 @@ export function ProfileEditor({ auth, onAvatarChange }: { auth: Auth; onAvatarCh
           onChange={e => setFile(e.target.files?.[0] ?? null)} />
       </div>
     </div>
+    <label htmlFor="profile-username">Username</label>
+    <input
+      id="profile-username"
+      type="text"
+      autoComplete="nickname"
+      minLength={3}
+      maxLength={30}
+      pattern="[A-Za-z0-9_]{3,30}"
+      title="Use 3 to 30 letters, numbers or underscores"
+      value={username}
+      onChange={(event) => setUsername(event.target.value)}
+      disabled={loading || saving}
+      required
+    />
     <label htmlFor="profile-description">About you</label>
     <textarea id="profile-description" maxLength={500} placeholder="Tell others about yourself"
       value={description} onChange={e => setDescription(e.target.value)} />
-    <button type="submit" disabled={saving}>{saving ? 'Saving...' : 'Save changes'}</button>
+    <button type="submit" disabled={saving || loading}>{saving ? 'Saving...' : 'Save changes'}</button>
     {message && <p role="status">{message}</p>}
   </form>;
 }
