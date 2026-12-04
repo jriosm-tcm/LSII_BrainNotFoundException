@@ -22,7 +22,7 @@ services:
     restart: unless-stopped
     environment:
       SPRING_PROFILES_ACTIVE: prod
-      ENV_PROTUBE_STORE_DIR: /data/videos
+      ENV_PROTUBE_STORE_DIR: ${PROTUBE_STORE_DIR:-/data/videos}
       ENV_PROTUBE_DB_HOST: db
       ENV_PROTUBE_DB: protube
       ENV_PROTUBE_DB_USER: protube
@@ -31,7 +31,7 @@ services:
       ENV_PROTUBE_GOOGLE_CLIENT_SECRET: unused
       SPRING_JPA_HIBERNATE_DDL_AUTO: update
     volumes:
-      - videos:/data/videos
+      - videos:${PROTUBE_STORE_DIR:-/data/videos}
     depends_on:
       db:
         condition: service_healthy
