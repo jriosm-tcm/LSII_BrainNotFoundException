@@ -64,6 +64,14 @@ public class CommentsController {
         return result;
     }
 
+    @GetMapping("/likes/mine")
+    public Map<String, List<Long>> myLikes(@PathVariable String videoId, Authentication authentication) {
+        List<Long> commentIds = comments.findByVideoIdOrderByCreatedAtAsc(videoId).stream()
+                .map(VideoComment::getId).filter(java.util.Objects::nonNull).toList();
+        if (commentIds.isEmpty()) return Map.of("commentIds", List.of());
+        return Map.of("commentIds", likes.findLikedCommentIds(authentication.getName(), commentIds));
+    }
+
     @GetMapping("/{commentId}/likes")
     public ResponseEntity<?> likeCount(@PathVariable String videoId,@PathVariable Long commentId) {
         var comment=comments.findById(commentId);
