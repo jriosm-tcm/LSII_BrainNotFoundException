@@ -8,6 +8,12 @@
 - Development branches include [`Alexis`](https://github.com/jriosm-tcm/LSII_BrainNotFoundException/tree/Alexis), `Joan` and `Marti`. Branch names alone are **not** a substitute for the roster.
 - **Team action required:** insert each member's confirmed full name and institutional email before submission; do not use placeholder identities.
 
+## Frontend stack — React + Redux
+
+✅ **Course React + Redux requirement now implemented on `Alexis`.** The application uses `redux` and `react-redux` with a typed Redux store for the shared catalog search query and selected video, used across navigation and watch pages. The Redux store initializes the query from the URL; tests are in `frontend/src/__tests__/videoStore.test.tsx`. See [Redux architecture](docs/REDUX_ARCHITECTURE.md) and [the documented AI prompt](prompts/REDUX_MIGRATION.md).
+
+The upload draft's MP4/WebP `File` objects deliberately remain in local React state because they are not serializable Redux data. Authentication still relies on Spring Security's server-side HttpOnly session cookie, not on storing credentials in Redux. **CI/E2E results for the latest Redux branch commit must be checked before merging.**
+
 ## MVP
 
 | Feature | Done | Comments / evidence |
