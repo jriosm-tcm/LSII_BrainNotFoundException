@@ -22,7 +22,7 @@ cd ../backend
 mvn -B -Pdev clean verify
 ```
 
-Jest report: `frontend/coverage/index.html`; JaCoCo report: `backend/target/site/jacoco/index.html`. The coverage gates are currently **51%** for frontend statements/functions/lines and backend lines/instructions: this is above the professor's 50% minimum. Jest also reports branch coverage, but branches are not separately gated because the assignment specifies overall code coverage rather than every metric. The long-term target is 75%. The frontend exclusion list covers demonstration-only components and test bootstrap, not the application pages.
+Jest report: `frontend/coverage/index.html`; JaCoCo report: `backend/target/site/jacoco/index.html`. The frontend gates currently enforce **73% statements, 60% branches, 62% functions and 75% lines**, all above the professor's 50% minimum. The backend JaCoCo gate also enforces over 50%. The last verified `main` frontend result from 4 December 2026 was 79.80% statements, 64.67% branches, 74.79% functions and 83.08% lines; 70 Jest and 66 JUnit tests passed. These historical figures must be refreshed whenever new code lands. The frontend exclusion list covers demonstration-only components and test bootstrap, not the application pages.
 
 Do not infer that the threshold was reached until reports from a real CI run or local run show it.
 
@@ -60,4 +60,4 @@ Playwright creates `e2e/test-results/` and optionally `e2e/playwright-report/`. 
 
 ## Current status
 
-The tests and CI workflow are committed to the `Alexis` branch but have **not** been executed from this assistant environment against Docker/GitHub Actions. Any failing job is a genuine blocker to resolve before declaring NFR-02, NFR-04, or NFR-05 complete.
+The latest **previously verified** `main` jobs passed on 4 December 2026: [unit/coverage and Playwright E2E](https://github.com/jriosm-tcm/LSII_BrainNotFoundException/actions/runs/47389861540). The `Alexis` branch was also green on 8 December before the latest comment-like work: [validation](https://github.com/jriosm-tcm/LSII_BrainNotFoundException/actions/runs/48173378983). The comment-like UI fix adds an authenticated `GET /videos/{id}/comments/likes/mine` bulk query with backend and frontend tests. **Check the newest GitHub Actions run on the current HEAD before calling it green.**
