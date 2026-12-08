@@ -120,6 +120,28 @@ class CommentsControllerTest {
     }
 
     @Test
+    void returnsOnlyMyLikedCommentsFromThisVideoInOneQuery() {
+        VideoComment parent = mock(VideoComment.class);
+        VideoComment reply = mock(VideoComment.class);
+        when(parent.getId()).thenReturn(12L);
+        when(reply.getId()).thenReturn(13L);
+        when(comments.findByVideoIdOrderByCreatedAtAsc("7")).thenReturn(List.of(parent, reply));
+        when(auth.getName()).thenReturn("viewer@example.com");
+        when(likes.findLikedCommentIds("viewer@example.com", List.of(12L, 13L)))
+                .thenReturn(List.of(13L));
+
+        assertEquals(Map.of("commentIds", List.of(13L)), controller.myLikes("7", auth));
+        verify(likes).findLikedCommentIds("viewer@example.com", List.of(12L, 13L));
+    }
+
+    @Test
+    void doesNotQueryLikesWhenVideoHasNoComments() {
+        when(comments.findByVideoIdOrderByCreatedAtAsc("7")).thenReturn(List.of());
+        assertEquals(Map.of("commentIds", List.of()), controller.myLikes("7", auth));
+        verifyNoInteractions(likes);
+    }
+
+    @Test
     void rejectsLikesOnCommentsBelongingToOtherVideos() {
         when(comments.findById(12L))
                 .thenReturn(Optional.of(new VideoComment("7", "creator@example.com", "Parent")));
