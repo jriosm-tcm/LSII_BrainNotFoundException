@@ -4,3 +4,10 @@
 .env
 .env.local
 .env.*.local
+
+# Generated local H2 databases: never commit local application records.
+# Note: existing tracked files must be backed up and untracked separately.
+data/*.mv.db
+data/*.trace.db
+**/*.mv.db
+**/*.trace.db
