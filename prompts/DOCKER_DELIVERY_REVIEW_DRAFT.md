@@ -10,3 +10,6 @@ Test a disposable external store and non-default user, verify imported JSON meta
 
 ## Follow-up user instruction
 Use the portable Compose default `${ENV_PROTUBE_STORE_DIR:-./store}` rather than a developer-specific absolute path or an empty named volume. Keep the existing named volume accessible by explicit opt-in, document the storage switch, ignore local store content in Git, and validate both default and overridden paths in CI.
+
+## Follow-up: password interpolation regression
+The 9 December CI run 48273926458 failed before Docker startup because the nested required legacy POSTGRES_PASSWORD expression was evaluated despite the supplied ENV_PROTUBE_DB_PASS. Make the course password the single required Compose input; document migration of older local .env files without changing existing credentials. Verify the course variables alone resolve for both services and the missing-password case is rejected; keep ./store and the external fixture. User instruction: solve the Docker error. Team approval and task link remain unverified.

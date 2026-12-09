@@ -39,7 +39,7 @@ The upload draft's MP4/WebP `File` objects deliberately remain in local React st
 | Variable | Purpose |
 |---|---|
 | ENV_PROTUBE_DB_USER | PostgreSQL username; defaults to protube |
-| ENV_PROTUBE_DB_PASS | PostgreSQL password; legacy POSTGRES_PASSWORD fallback |
+| ENV_PROTUBE_DB_PASS | Required PostgreSQL password (course variable) |
 | ENV_PROTUBE_STORE_DIR | Host folder with sample MP4/JSON/WebP files; defaults to ./store |
 | ENV_PROTUBE_DB_HOST | db inside Compose |
 | ENV_PROTUBE_DB | protube |
@@ -73,7 +73,7 @@ docker compose up --build -d
 docker compose ps
 ```
 
-Alternatively copy .env.example to an untracked .env. DB user defaults to protube; legacy POSTGRES_PASSWORD is accepted when ENV_PROTUBE_DB_PASS is absent. The store variable is optional: if unset or empty, Compose mounts ./store relative to the project root. Put the existing videoGrabber files there before starting. The explicit variable can select a different absolute or ./relative host directory. The directory is mounted read/write at /data/videos, the backend's internal store path. It must be accessible to Docker Desktop.
+Alternatively copy .env.example to an untracked .env. DB user defaults to protube; ENV_PROTUBE_DB_PASS is required. If migrating an old .env, rename POSTGRES_PASSWORD to ENV_PROTUBE_DB_PASS without changing its existing value. Compose itself maps the course variable to the PostgreSQL image's POSTGRES_PASSWORD. The store variable is optional: if unset or empty, Compose mounts ./store relative to the project root. Put the existing videoGrabber files there before starting. The explicit variable can select a different absolute or ./relative host directory. The directory is mounted read/write at /data/videos, the backend's internal store path. It must be accessible to Docker Desktop.
 
 Open http://localhost:8080. Nginx serves React and proxies API and media to Spring Boot. PostgreSQL uses db:5432 internally and is published on loopback port 5433 for local development.
 
