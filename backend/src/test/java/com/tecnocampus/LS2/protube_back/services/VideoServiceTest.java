@@ -33,6 +33,8 @@ class VideoServiceTest {
     void init() {
         VideoMetadataRepository repository = mock(VideoMetadataRepository.class);
         lenient().when(repository.findAll()).thenAnswer(invocation -> new ArrayList<>(database.values()));
+        lenient().when(repository.findByOwnerIgnoreCase(any(String.class))).thenAnswer(invocation -> database.values().stream()
+                .filter(video -> video.getOwner().equalsIgnoreCase(invocation.getArgument(0))).toList());
         lenient().when(repository.existsById(any(String.class)))
                 .thenAnswer(invocation -> database.containsKey(invocation.getArgument(0)));
         lenient().when(repository.findById(any(String.class)))

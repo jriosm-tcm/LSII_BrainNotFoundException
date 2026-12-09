@@ -13,6 +13,16 @@ class VideoMetadataRepositoryTest {
     @Autowired private VideoMetadataRepository videos;
 
     @Test
+    void ownerQueryFiltersCaseInsensitivelyAndSupportsLockedLookup() {
+        videos.saveAndFlush(new VideoMetadata("10", "Owned", "owner@example.com", "", "Other", List.of()));
+        videos.saveAndFlush(new VideoMetadata("11", "Other", "other@example.com", "", "Other", List.of()));
+        assertEquals(List.of("10"), videos.findByOwnerIgnoreCase("OWNER@example.com").stream()
+                .map(VideoMetadata::getId).toList());
+        assertEquals("10", videos.findByIdForUpdate("10").orElseThrow().getId());
+        assertTrue(videos.findByIdForUpdate("missing").isEmpty());
+    }
+
+    @Test
     void persistsMetadataAndTagsInRelationalDatabase() {
         videos.saveAndFlush(new VideoMetadata("123", "Original title", "owner@example.com",
                 "Description", "Technology", List.of("java", "spring")));

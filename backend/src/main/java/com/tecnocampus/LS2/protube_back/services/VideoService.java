@@ -256,9 +256,7 @@ public class VideoService {
     }
 
     public List<Map<String, Object>> getVideosByOwner(String email) {
-        return getVideos().stream()
-                .filter(video -> email.equalsIgnoreCase(String.valueOf(video.get("channel"))))
-                .toList();
+        return catalogEntries(videos.findByOwnerIgnoreCase(email));
     }
 
     public List<Map<String, Object>> searchVideos(String query) {
@@ -284,8 +282,12 @@ public class VideoService {
     }
 
     public List<Map<String, Object>> getVideos() {
+        return catalogEntries(videos.findAll());
+    }
+
+    private List<Map<String, Object>> catalogEntries(List<VideoMetadata> records) {
         List<Map<String, Object>> result = new ArrayList<>();
-        for (VideoMetadata metadata : videos.findAll()) {
+        for (VideoMetadata metadata : records) {
             String id = metadata.getId();
             if (!Files.isRegularFile(store.resolve(id + ".mp4"))) {
                 LOG.warn("Video {} has metadata but no MP4; excluding from catalog", id);
