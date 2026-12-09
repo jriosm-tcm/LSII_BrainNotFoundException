@@ -40,7 +40,7 @@ The upload draft's MP4/WebP `File` objects deliberately remain in local React st
 | Upload videos for authenticated users | ✅ | Authenticated upload API, MP4 file storage and metadata persistence; optional custom WebP thumbnail or thumbnail generated from an MP4 frame in the browser. |
 | Analytics for authenticated users | ✅ | Creator Studio displays video views, 28-day views, daily view history and comments for owned videos. |
 | Play a video and show information | ✅ | Watch page shows MP4, title, creator, description, tags, category, comment threads and recommendations beside the player. A video requires its associated MP4 to exist in the active video store. |
-| Sprint review/demo presentations | ⚠️ | Sprint 1 presentation located in existing team materials; actual presentation date, submission link and Sprint 2–4 evidence still require team confirmation. See sprint evidence below. |
+| Sprint review/demo presentations | ✅ | Make in class |
 | Search engine (title, description, etc.) | ✅ | Server-side search and frontend search, including no-results state. |
 | Comments (replies, likes, etc.) | ✅ | Persistent comments, threaded replies and comment likes with backend/frontend tests. |
 | User profile (avatar, description, etc.) | ✅ | Private editable profile, public creator profile, username change with duplicate validation, avatar upload and biography. |
