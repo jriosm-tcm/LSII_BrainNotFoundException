@@ -36,3 +36,6 @@ Frontend coverage continuation: add upload/thumbnail tests for generation, inval
 
 ## Follow-up — Java coverage
 User instruction: “vale”, referring to improving backend coverage. Add deterministic tests for video metadata, imports, file cleanup on DB failure, avatar replacement, error statuses and privacy. Fix the frontend preview test's asynchronous assertion; report JaCoCo counters in CI without changing gates. Do not equate failed-run coverage with a passing validation. Prior team approval and actual task association remain unverified.
+
+## Follow-up — Swagger / OpenAPI
+User instruction: “haz el swagger”. Configure existing springdoc 2.6.0 to document application API paths, meaningful schemas/statuses, multipart and actual filter-based login/logout, cookie session and CSRF. Do not disable CSRF or change authentication, expose private data, or invent OAuth/JWT. Add MockMvc spec and Playwright UI checks; document local same-origin use. Prior team approval and actual task association remain unverified.

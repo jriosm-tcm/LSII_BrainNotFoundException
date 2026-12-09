@@ -213,4 +213,28 @@ class AuthenticationFlowIntegrationTest {
                         .param("title", "Guest upload").session(csrf.session()).header(csrf.header(), csrf.token()))
                 .andExpect(status().isUnauthorized());
     }
+
+    @Test void swaggerDocumentsRealSessionAndCsrfContract() throws Exception {
+        var response = mvc.perform(get("/v3/api-docs"))
+                .andExpect(status().isOk()).andReturn();
+        var spec = mapper.readTree(response.getResponse().getContentAsString());
+        assertEquals("ProTube REST API", spec.path("info").path("title").asText());
+        assertEquals("/", spec.path("servers").get(0).path("url").asText());
+        assertEquals("PROTUBESESSION", spec.at("/components/securitySchemes/sessionCookie/name").asText());
+        assertEquals("X-CSRF-TOKEN", spec.at("/components/securitySchemes/csrfToken/name").asText());
+        var paths = spec.path("paths");
+        assertFalse(paths.has("/api/hello"));
+        assertTrue(paths.path("/api/auth/login").path("post").path("requestBody").path("content").has("application/x-www-form-urlencoded"));
+        assertTrue(paths.path("/api/auth/logout").path("post").path("responses").has("204"));
+        assertTrue(paths.path("/api/videos/upload").path("post").path("security").get(0).has("sessionCookie"));
+        assertTrue(paths.path("/api/videos/upload").path("post").path("security").get(0).has("csrfToken"));
+        assertEquals("binary", paths.path("/api/videos/upload").path("post").path("requestBody").path("content")
+                .path("multipart/form-data").path("schema").path("properties").path("file").path("format").asText());
+        assertTrue(paths.path("/api/videos").path("get").path("security").isEmpty());
+        assertTrue(paths.path("/api/videos/{videoId}/stats/studio").path("get").path("responses").has("403"));
+        int count = 0;
+        for (var item : paths) for (String method : java.util.List.of("get", "post", "put", "delete", "patch"))
+            if (item.has(method)) count++;
+        assertEquals(28, count);
+    }
 }

@@ -162,7 +162,7 @@ Optional improvements are not MVP requirements. Features not implemented must no
 | External static storage (S3/Cloudinary) | ❌ | MP4/WebP stored in a mounted host directory or named Docker volume. |
 | Cache (Redis/Memcached) | ❌ | Not implemented. |
 | Design patterns | ✅ | Conventional Spring MVC/service/repository design and React component/context separation. No claim of formal advanced patterns beyond those used. |
-| API / technical documentation | ✅ | Markdown API, testing, security/review, Docker and video storage documentation in [docs/](docs/); Swagger is not claimed. |
+| API / technical documentation | ✅ | Markdown API docs plus OpenAPI specification and interactive Swagger UI for 28 application operations at /swagger-ui.html; session/CSRF instructions in [API.md](docs/API.md). New spec and browser checks pending validation on the Swagger revision. |
 | Microservices | ❌ | Single Spring Boot backend. |
 | Hexagonal architecture | ❌ | Not implemented. |
 | Kubernetes | ❌ | Not implemented. |

@@ -1,4 +1,4 @@
-# ProTube REST API — 8 December 2026 code review
+# ProTube REST API — 9 December 2026 code review
 
 Base URL: `http://localhost:8080/api`. The user-facing app communicates with the backend using an **HttpOnly session cookie** (`PROTUBESESSION`) and a Spring Security CSRF token for state-changing requests. No HTTP Basic password storage is needed.
 
@@ -56,11 +56,27 @@ Video upload uses multipart fields `file`, `title`, `description`, `tags` (comma
 
 Allowed collections are `liked` and `watch-later`. The lists persist in PostgreSQL and are scoped by the signed-in user. They are **not** arbitrary user-created playlists.
 
+## Interactive API documentation (Swagger / OpenAPI)
+
+After starting Docker Compose, open [Swagger UI](http://localhost:8080/swagger-ui.html).
+Machine-readable specification: [OpenAPI JSON](http://localhost:8080/v3/api-docs).
+The same origin is used for API requests. The document groups the 28 application operations by Authentication, Profiles, Videos, Statistics, Comments and Library, with response schemas, request bodies and security requirements.
+
+### Try it out
+
+1. Open a public GET such as GET /api/videos, select Try it out and Execute.
+2. Before a write, execute GET /api/auth/csrf. Copy the returned token (not the headerName), click Authorize and enter it in csrfToken (X-CSRF-TOKEN).
+3. For authenticated endpoints sign in through the same-origin web app, or execute POST /api/auth/login with form-encoded email and password using an existing test account. The browser manages PROTUBESESSION; do not copy it or disable HttpOnly.
+4. After login/logout obtain a new CSRF token and replace the old authorization value. If a write receives 403, obtain a fresh token and verify owner permissions. A 401 means authentication is required or credentials are incorrect.
+5. For upload/thumbnail/avatar select the file in the multipart request. Use a disposable account/database/video store for writes. Do not test mutations against valuable data.
+
+The sessionCookie scheme is informational: Swagger UI cannot set a browser Cookie header manually. The csrfToken scheme attaches only the CSRF header; no Bearer token or HTTP Basic is required. Swagger authorization is not persisted across browser reloads. Authentication/authorization and CSRF enforcement are unchanged. The new MockMvc and Playwright checks validate the generated specification and actual UI through nginx; consult CI for results.
+
 ## Validation
 
 - Local unit tests: `frontend/npm test -- --ci --runInBand`; `backend/mvn -Pdev clean verify` (run these from the respective folders).
 - E2E: see [TESTING.md](TESTING.md), which requires a disposable Docker instance.
-- OpenAPI/Swagger UI is configured under `/swagger-ui.html` through nginx.
+- OpenAPI/Swagger UI uses the existing springdoc 2.6.0 dependency and nginx proxy; spec/UI integration checks added.
 - The backend stores files under `ENV_PROTUBE_STORE_DIR` (default `/data/videos` inside Compose); user data persists in PostgreSQL and Docker named volumes.
 
 This document reflects the branch code, not a guarantee that every edge case has passed a manual security audit.
