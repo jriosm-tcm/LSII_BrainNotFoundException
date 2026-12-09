@@ -1,4 +1,4 @@
-import { renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import { useAllVideos } from '../hooks/useAllVideos';
 import { getVideos } from '../api/videos';
 
@@ -32,6 +32,17 @@ describe('video search hook (US-04 and US-08)', () => {
     const { result } = renderHook(() => useAllVideos('  java  '));
     await waitFor(() => expect(result.current.loading).toBe('success'));
     expect(getVideos).toHaveBeenCalledWith('java', expect.anything());
+  });
+
+  it('ignores a stale response even if the request client resolves after abort', async () => {
+    let resolveOld!: (value: never) => void;
+    jest.mocked(getVideos).mockImplementationOnce(() => new Promise(resolve => { resolveOld = resolve; }));
+    const { result, rerender } = renderHook(({ query }) => useAllVideos(query), { initialProps: { query: '' } });
+    await waitFor(() => expect(getVideos).toHaveBeenCalledTimes(1));
+    rerender({ query: 'new' });
+    await waitFor(() => expect(result.current.loading).toBe('success'));
+    await act(async () => { resolveOld({ data: [{ ...video, id: 'old' }] } as never); });
+    expect(result.current.value).toEqual([video]);
   });
 
   it('shows an error when video API fails', async () => {

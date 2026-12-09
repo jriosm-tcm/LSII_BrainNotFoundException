@@ -3,7 +3,7 @@ WORKDIR /app
 COPY pom.xml .
 COPY src ./src
 # The dev Maven profile packages only the Java backend; the runtime activates prod.
-RUN mvn -B -DskipTests -Pdev package spring-boot:repackage
+RUN --mount=type=cache,target=/root/.m2/repository mvn -B -DskipTests -Pdev package spring-boot:repackage
 
 FROM eclipse-temurin:21-jre
 WORKDIR /app

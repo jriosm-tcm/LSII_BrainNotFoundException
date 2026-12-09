@@ -114,7 +114,13 @@ jobs:
           ffmpeg -hide_banner -loglevel error -i "$ENV_PROTUBE_STORE_DIR/42.mp4" -frames:v 1 "$ENV_PROTUBE_STORE_DIR/42.webp"
           printf "%s\n" '{"id":42,"width":320,"height":240,"duration":1,"title":"CI videoGrabber sample","user":"fixture_creator","meta":{"description":"External store integration fixture","categories":["Education"],"tags":["fixture"]}}' > "$ENV_PROTUBE_STORE_DIR/42.json"
           docker compose -f docker-compose.yml config --quiet
-          docker compose -f docker-compose.yml up --build -d
+          # Maven Central may rate-limit a cold Docker build. Retry only the build, not application tests.
+          for attempt in 1 2 3; do
+            if docker compose -f docker-compose.yml build; then break; fi
+            if [ "$attempt" -eq 3 ]; then exit 1; fi
+            sleep "$((attempt * 15))"
+          done
+          docker compose -f docker-compose.yml up -d --no-build
       - name: Wait for ProTube HTTP API
         run: |
           for i in $(seq 1 60); do

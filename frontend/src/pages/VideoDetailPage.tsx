@@ -4,6 +4,7 @@ import { useAuth } from '../auth/AuthContext';
 import { VideoExtras } from '../components/VideoExtras';
 import { useAllVideos } from '../hooks/useAllVideos';
 import { mediaUrl } from '../utils/mediaUrl';
+import { recommendVideos } from '../utils/recommendVideos';
 import { catalogPath } from '../utils/catalogPath';
 import { useVideoState } from '../state/VideoStateContext';
 import { getLibrary, toggleLibraryVideo } from '../api/library';
@@ -67,17 +68,7 @@ function WatchVideo({ id }: { id: string }) {
     );
   }
 
-  const recommended = value
-    .filter((item) => item.id !== video.id)
-    .map((item) => ({
-      item,
-      score: (item.category === video.category ? 3 : 0)
-        + (item.channel === video.channel ? 2 : 0)
-        + (item.tags ?? []).filter((tag) => (video.tags ?? []).includes(tag)).length,
-    }))
-    .sort((a, b) => b.score - a.score)
-    .slice(0, 8)
-    .map(({ item }) => item);
+  const recommended = recommendVideos(video, value);
 
   return (
     <div className="watch-layout">
