@@ -74,7 +74,15 @@ jobs:
           sudo apt-get install -y ffmpeg
       - name: Prepare disposable Docker environment
         run: |
-          echo "POSTGRES_PASSWORD=ci-only-isolated-db-password" > .env
+          export ENV_PROTUBE_DB_USER=ci_protube
+          export ENV_PROTUBE_DB_PASS=ci-only-isolated-db-password
+          export ENV_PROTUBE_STORE_DIR="$RUNNER_TEMP/protube-video-store"
+          printf "%s\n" "ENV_PROTUBE_DB_USER=$ENV_PROTUBE_DB_USER" "ENV_PROTUBE_DB_PASS=$ENV_PROTUBE_DB_PASS" "ENV_PROTUBE_STORE_DIR=$ENV_PROTUBE_STORE_DIR" >> "$GITHUB_ENV"
+          mkdir -p "$ENV_PROTUBE_STORE_DIR"
+          ffmpeg -hide_banner -loglevel error -f lavfi -i color=c=black:s=320x240:r=25 -t 1 -c:v libx264 -pix_fmt yuv420p "$ENV_PROTUBE_STORE_DIR/42.mp4"
+          ffmpeg -hide_banner -loglevel error -i "$ENV_PROTUBE_STORE_DIR/42.mp4" -frames:v 1 "$ENV_PROTUBE_STORE_DIR/42.webp"
+          printf "%s\n" '{"id":42,"width":320,"height":240,"duration":1,"title":"CI videoGrabber sample","user":"fixture_creator","meta":{"description":"External store integration fixture","categories":["Education"],"tags":["fixture"]}}' > "$ENV_PROTUBE_STORE_DIR/42.json"
+          docker compose -f docker-compose.yml config --quiet
           docker compose -f docker-compose.yml up --build -d
       - name: Wait for ProTube HTTP API
         run: |
@@ -87,6 +95,20 @@ jobs:
           done
           docker compose -f docker-compose.yml ps
           docker compose -f docker-compose.yml logs --tail=120 backend frontend
+          exit 1
+      - name: Verify external videoGrabber store is imported and served
+        run: |
+          for i in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:8080/api/videos | node -e 'const fs=require("fs"); const videos=JSON.parse(fs.readFileSync(0,"utf8")); if (!videos.some(v=>String(v.id)==="42" && v.title==="CI videoGrabber sample")) process.exit(1)'; then
+              curl --fail --silent http://127.0.0.1:8080/media/42.mp4 -o "$RUNNER_TEMP/served-video.mp4"
+              cmp "$ENV_PROTUBE_STORE_DIR/42.mp4" "$RUNNER_TEMP/served-video.mp4"
+              curl --fail --silent http://127.0.0.1:8080/media/42.webp -o "$RUNNER_TEMP/served-thumbnail.webp"
+              cmp "$ENV_PROTUBE_STORE_DIR/42.webp" "$RUNNER_TEMP/served-thumbnail.webp"
+              exit 0
+            fi
+            sleep 2
+          done
+          docker compose -f docker-compose.yml logs --tail=100 backend
           exit 1
       - name: Verify registered users survive PostgreSQL and backend restart
         run: |

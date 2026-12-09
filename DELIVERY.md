@@ -23,65 +23,75 @@ The upload draft's MP4/WebP `File` objects deliberately remain in local React st
 | Persistence using a real database (not H2/in memory) | ✅ | PostgreSQL 16 in Compose with persistent `pgdata` volume; production Spring profile uses PostgreSQL. H2 is used only in development/tests. |
 | Upload videos for authenticated users | ✅ | Authenticated upload API, MP4 file storage and metadata persistence; optional custom WebP thumbnail or thumbnail generated from an MP4 frame in the browser. |
 | Analytics for authenticated users | ✅ | Creator Studio displays video views, 28-day views, daily view history and comments for owned videos. |
-| Play a video and show information | ✅ | Watch page shows MP4, title, creator, description, tags, category, comment threads and recommendations beside the player. A video requires its associated MP4 to exist in the video volume. |
+| Play a video and show information | ✅ | Watch page shows MP4, title, creator, description, tags, category, comment threads and recommendations beside the player. A video requires its associated MP4 to exist in the active video store. |
 | Sprint review/demo presentations | ⚠️ | The team must link or provide its actual sprint presentations and review evidence. Software alone cannot prove that ceremonies occurred. |
 | Search engine (title, description, etc.) | ✅ | Server-side search and frontend search, including no-results state. |
 | Comments (replies, likes, etc.) | ✅ | Persistent comments, threaded replies and comment likes with backend/frontend tests. |
 | User profile (avatar, description, etc.) | ✅ | Private editable profile, public creator profile, username change with duplicate validation, avatar upload and biography. |
 | Video metadata editor | ✅ | Creator Studio editing of owned video title, description, tags, category and thumbnail with ownership checks. |
 | E2E tests (Cypress, Selenium, etc.) | ✅ | Playwright automated browser tests run against a disposable Docker-based application; latest verified [`main` E2E run](https://github.com/jriosm-tcm/LSII_BrainNotFoundException/actions/runs/47389861540) completed successfully on 4 December 2026. |
-| Containerized application delivery | ✅ | Docker Compose builds frontend (nginx), Spring Boot backend and PostgreSQL. Healthcheck is a basic TCP probe of backend port 8080; the frontend no longer waits for backend `service_healthy`. Clean CI Docker startup and E2E run succeeded. |
+| Containerized application delivery | ⚠️ | Docker Compose builds frontend (nginx), Spring Boot backend and PostgreSQL. Healthcheck is a basic TCP probe of backend port 8080; the frontend no longer waits for backend `service_healthy`. Earlier CI Docker startup and E2E succeeded; the updated external-store configuration needs a fresh run. |
 | CI validation (GitHub Actions) | ✅ | Build, ESLint, Jest, JUnit, JaCoCo, database persistence restart check and Playwright E2E. [Validation](https://github.com/jriosm-tcm/LSII_BrainNotFoundException/actions/runs/47389861540) and [CI](https://github.com/jriosm-tcm/LSII_BrainNotFoundException/actions/runs/47389861590) on `main` succeeded on 4 December 2026. |
 | **More than 50% test coverage** | ✅ | Frontend: 83.08% lines, 79.80% statements, 74.79% functions, 64.67% branches; **70/70 Jest** tests passed. Backend: **66/66 JUnit** tests passed and JaCoCo reported all configured coverage checks met. Report is based on the verified 4 December `main` build. |
 
 ### Environment variables configuration
 
-Copy `.env.example` to a local, untracked `.env`. Set a **new strong** database password, never a real credential in a tracked file:
+| Variable | Purpose |
+|---|---|
+| ENV_PROTUBE_DB_USER | PostgreSQL username; defaults to protube |
+| ENV_PROTUBE_DB_PASS | PostgreSQL password; legacy POSTGRES_PASSWORD fallback |
+| ENV_PROTUBE_STORE_DIR | Host folder with sample MP4/JSON/WebP files; optional named-volume fallback |
+| ENV_PROTUBE_DB_HOST | db inside Compose |
+| ENV_PROTUBE_DB | protube |
+| SPRING_PROFILES_ACTIVE | prod (PostgreSQL) |
 
-~~~dotenv
-POSTGRES_PASSWORD=replace-with-a-strong-local-password
-# Optional: container-internal location of persistent video files
-# PROTUBE_STORE_DIR=/data/videos
-~~~
-
-| Variable | Purpose | Supplied by Compose / value |
-|---|---|---|
-| `POSTGRES_PASSWORD` | Password for PostgreSQL and backend connection | Read from local `.env` |
-| `ENV_PROTUBE_DB_HOST` | PostgreSQL service hostname | `db` |
-| `ENV_PROTUBE_DB` | Database | `protube` |
-| `ENV_PROTUBE_DB_USER` | Database user | `protube` |
-| `ENV_PROTUBE_DB_PWD` | Password passed to Spring Boot | `POSTGRES_PASSWORD` |
-| `ENV_PROTUBE_STORE_DIR` | Backend path for videos and legacy JSON | Defaults to `/data/videos`, set via `PROTUBE_STORE_DIR` |
-| `PROTUBE_STORE_DIR` | Optional container-internal destination for named video volume | Defaults to `/data/videos` |
-| `SPRING_PROFILES_ACTIVE` | Spring runtime profile | `prod` |
-| `SPRING_JPA_HIBERNATE_DDL_AUTO` | Local/demo database schema updates | `update` |
-| `ENV_PROTUBE_GOOGLE_CLIENT_ID`, `ENV_PROTUBE_GOOGLE_CLIENT_SECRET` | Optional OAuth placeholders; not an OAuth feature claim | `unused` |
-
-**Note:** the assignment template says `ENV_PROTUBE_DB_PASS`, but the code uses **`ENV_PROTUBE_DB_PWD`**. Do not copy passwords or absolute developer-specific paths into committed IntelliJ `.run` files. For manual IntelliJ runs, configure environment variables locally. Consult [video storage](docs/VIDEO_STORAGE.md) and [Docker setup](docs/DOCKER.md).
+The backend retains support for legacy ENV_PROTUBE_DB_PWD for direct execution. Never commit actual credentials.
 
 ### How to run the project
 
-Prerequisite: Docker Desktop / Docker Engine with Docker Compose.
+#### Configuration and launch
 
-~~~bash
-git clone https://github.com/jriosm-tcm/LSII_BrainNotFoundException.git
-cd LSII_BrainNotFoundException
-cp .env.example .env
-# Edit .env and choose your own strong POSTGRES_PASSWORD.
+Set the course variables directly in your shell; a .env file is not required if they are exported. Run from the repository root.
+
+```bash
+export ENV_PROTUBE_DB_USER=protube
+export ENV_PROTUBE_DB_PASS='your-local-password'
+export ENV_PROTUBE_STORE_DIR=/absolute/path/to/store
+docker compose config --quiet
 docker compose up --build -d
 docker compose ps
-~~~
+```
 
-PowerShell alternative: `Copy-Item .env.example .env`. Open **http://localhost:8080**. React is served by nginx, which proxies `/api/` and `/media/` to Spring Boot. Database and video data persist in separate Docker named volumes (`pgdata` and `videos`). Keep both volumes when restarting:
+PowerShell:
 
-~~~bash
+```powershell
+$env:ENV_PROTUBE_DB_USER = "protube"
+$env:ENV_PROTUBE_DB_PASS = "your-local-password"
+$env:ENV_PROTUBE_STORE_DIR = "C:/path/to/store"
+docker compose config --quiet
+docker compose up --build -d
+docker compose ps
+```
+
+Alternatively copy .env.example to an untracked .env. DB user defaults to protube; legacy POSTGRES_PASSWORD is accepted when ENV_PROTUBE_DB_PASS is absent. The store is optional: if unset, Compose retains the named videos volume. For a host directory, use an absolute path or a relative path starting with ./ (not a bare folder name). The directory is mounted read/write at /data/videos, the backend's internal store path. It must be accessible to Docker Desktop.
+
+Open http://localhost:8080. Nginx serves React and proxies API and media to Spring Boot. PostgreSQL uses db:5432 internally and is published on loopback port 5433 for local development.
+
+#### Safe upgrades
+
+Existing pgdata volumes retain their original roles and passwords. Use their current credentials or deliberately migrate them after a backup; environment changes do not reinitialize them. Switching to an external store does not copy files from the original named videos volume. Back up the database, named volume and external directory before migrating; do not mix unrelated catalog IDs. Unsetting the store variable restores the original named volume. Use a copy of irreplaceable sample content. Never run videoGrabber --recreate on a live store or docker compose down -v on important data.
+
+#### Verify the import
+
+```bash
 docker compose logs --tail=100 backend
-docker compose down
-~~~
+docker compose exec backend sh -c 'ls -lah "$ENV_PROTUBE_STORE_DIR"'
+curl --fail http://localhost:8080/api/videos
+```
 
-**Do not use `docker compose down -v` if you want to preserve uploaded videos, accounts or comments.** A clean Docker environment has no preloaded videoGrabber content: import numbered MP4/JSON/WebP files as described in [docs/VIDEO_STORAGE.md](docs/VIDEO_STORAGE.md), or upload videos through the UI.
+On startup, numbered JSON records with matching MP4s are imported into PostgreSQL when the ID is new. Existing database edits take precedence and JSON files remain unchanged. Uploaded media and avatars use the mounted store; video metadata remains in PostgreSQL. Verify the sample title, thumbnail and playback, then restart the backend to verify persistence. CI now generates a disposable external-store fixture and uses a non-default database user. Fresh CI and instructor-machine validation are still required.
 
-The backend healthcheck only probes whether TCP port 8080 accepts connections; this does not guarantee every HTTP endpoint is functional. The CI additionally checks the HTTP API and runs real browser E2E tests.
+The updated Docker configuration is pending fresh CI and instructor-machine validation. Historical results below do not verify these changes. The update is after the documented 8 December deadline.
 
 ### Testing and CI evidence
 
@@ -117,7 +127,7 @@ Optional improvements are not MVP requirements. Features not implemented must no
 |---|:---:|---|
 | Quality tooling (ESLint, TypeScript, etc.) | ✅ | ESLint, TypeScript build, GitHub Actions CI and tests. Formatting warnings may still be present; successful lint does not mean zero warnings. |
 | More than 90% total coverage | ❌ | Not achieved in latest verified overall frontend measures; frontend line coverage 83.08%. Mandatory >50% gate **is** met. |
-| External static storage (S3/Cloudinary) | ❌ | MP4/WebP stored in persistent Docker video volume. |
+| External static storage (S3/Cloudinary) | ❌ | MP4/WebP stored in a mounted host directory or named Docker volume. |
 | Cache (Redis/Memcached) | ❌ | Not implemented. |
 | Design patterns | ✅ | Conventional Spring MVC/service/repository design and React component/context separation. No claim of formal advanced patterns beyond those used. |
 | API / technical documentation | ✅ | Markdown API, testing, security/review, Docker and video storage documentation in [docs/](docs/); Swagger is not claimed. |

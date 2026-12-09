@@ -1,0 +1,9 @@
+# Docker delivery compatibility review — NFR-03 / NFR-02 / NFR-04
+
+Status: retrospective record; team approval and backlog task link are not verified. Do not mark approved without evidence.
+
+## User request
+Fix point 2 of the supplied Claude review: honor ENV_PROTUBE_DB_USER, ENV_PROTUBE_DB_PASS and ENV_PROTUBE_STORE_DIR, do not require a separate .env if supplied, mount the existing videoGrabber directory instead of an empty volume, preserve existing data, update documentation and CI, and do not merge to main.
+
+## Validation
+Test a disposable external store and non-default user, verify imported JSON metadata and exact MP4/WebP bytes through HTTP, retain existing database and E2E checks. Do not claim a green run until verified.

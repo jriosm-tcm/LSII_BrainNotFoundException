@@ -1,47 +1,19 @@
 # Video storage and sample-video setup
 
-ProTube always reads video MP4/WebP and legacy `*.json` metadata from the backend's `ENV_PROTUBE_STORE_DIR`.
+Provide ENV_PROTUBE_STORE_DIR as the actual host folder containing the numbered videoGrabber triples (e.g. 42.mp4, 42.json, 42.webp). There is no need to redownload them. For direct IntelliJ execution the variable is the actual host path. In Docker it is mounted at /data/videos. See [Docker setup](DOCKER.md) for Windows and Bash commands.
 
-## Docker Compose (portable)
+## Safe upgrades
 
-The default Compose settings use:
+Existing pgdata volumes retain their original roles and passwords. Use their current credentials or deliberately migrate them after a backup; environment changes do not reinitialize them. Switching to an external store does not copy files from the original named videos volume. Back up the database, named volume and external directory before migrating; do not mix unrelated catalog IDs. Unsetting the store variable restores the original named volume. Use a copy of irreplaceable sample content. Never run videoGrabber --recreate on a live store or docker compose down -v on important data.
 
-```yaml
-environment:
-  ENV_PROTUBE_STORE_DIR: ${PROTUBE_STORE_DIR:-/data/videos}
-volumes:
-  - videos:${PROTUBE_STORE_DIR:-/data/videos}
-```
-
-The mount destination and the backend variable are identical. `/data/videos` is a path **inside the container**, **not** a Windows `D:\\...` directory; the persistent data remains in Docker's named `videos` volume. You do not need to configure a Windows directory to run the application on a different computer.
-
-To choose a different **container-internal** destination, set `PROTUBE_STORE_DIR=/your/container/path` in your local `.env`. Do not use a relative path. The default is recommended.
-
-To inspect the files already stored inside Docker:
+## Verify the import
 
 ```bash
+docker compose logs --tail=100 backend
 docker compose exec backend sh -c 'ls -lah "$ENV_PROTUBE_STORE_DIR"'
+curl --fail http://localhost:8080/api/videos
 ```
 
-To import legacy files produced by videoGrabber from a local directory, copy the numbered `*.json`, `*.mp4`, `*.webp` files into the persistent Docker volume. Example for a running backend, from the project root (replace `./store` with the actual directory holding the files):
+On startup, numbered JSON records with matching MP4s are imported into PostgreSQL when the ID is new. Existing database edits take precedence and JSON files remain unchanged. Uploaded media and avatars use the mounted store; video metadata remains in PostgreSQL. Verify the sample title, thumbnail and playback, then restart the backend to verify persistence. CI now generates a disposable external-store fixture and uses a non-default database user. Fresh CI and instructor-machine validation are still required.
 
-```bash
-docker compose cp ./store/. backend:/data/videos/
-docker compose restart backend
-```
-
-This example assumes the default `/data/videos` container path. On restart, ProTube imports existing numbered JSON metadata into PostgreSQL, but only where the matching MP4 exists. Use a disposable environment for experimenting with imports; copying files with the same names can replace existing files.
-
-**Do not use `docker compose down -v`** if you need to keep PostgreSQL or videos.
-
-## IntelliJ / development
-
-Set `ENV_PROTUBE_STORE_DIR` in the local IntelliJ run configuration to a folder that exists on that computer (e.g. `C:\\Users\\<your-user>\\Videos\\ProTube`). Keep personal absolute paths, passwords and other secrets out of shared `.run/*.run.xml` files.
-
-## Thumbnails
-
-During upload, choose a custom **WebP** file (up to 2 MB), or click **Use a frame from this video** to capture an MP4 frame in the browser. The generated WebP is uploaded with the video; the browser must support the video codec and WebP canvas encoding. An unsupported codec may require a manually selected WebP image.
-
-## A fresh demo
-
-A fresh installation contains an empty PostgreSQL database and an empty video volume. To demonstrate the catalog with sample videoGrabber content, generate the sample files first, copy them into the video volume and restart the backend, or upload videos through the UI. Do not claim sample content comes pre-installed.
+Adding new sample files requires a backend restart for import. For uploads, select a WebP thumbnail (up to 2 MB) or capture a frame in the browser. A fresh database with an empty store starts with an empty catalog.

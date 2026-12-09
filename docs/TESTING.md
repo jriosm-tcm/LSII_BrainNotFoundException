@@ -30,12 +30,15 @@ Do not infer that the threshold was reached until reports from a real CI run or 
 
 **Warning: Playwright creates real accounts, uploads real MP4 files and posts comments. Do not run it against an existing ProTube instance with personal or project data.**
 
-CI provisions a fresh Docker Compose database and video volume on an ephemeral GitHub-hosted runner. The Playwright configuration refuses to run unless `E2E_ALLOW_WRITE=1` is explicitly supplied.
+CI provisions a fresh Docker Compose database and an isolated external video directory on an ephemeral GitHub-hosted runner. It uses the course variables and checks a numbered videoGrabber-style fixture through the API and media routes. The Playwright configuration refuses to run unless `E2E_ALLOW_WRITE=1` is explicitly supplied.
 
-For a separate disposable instance at port 8080 with new volumes and Docker running:
+For a separate disposable instance at port 8080 with new volumes and Docker running, never use your real video directory:
 
 ```bash
-docker compose -f docker-compose.yml up --build -d
+export ENV_PROTUBE_DB_USER=protube_e2e
+export ENV_PROTUBE_DB_PASS=local-disposable-test-only
+export ENV_PROTUBE_STORE_DIR="$(mktemp -d)"
+docker compose -p protube-e2e -f docker-compose.yml up --build -d
 cd e2e
 npm install
 npx playwright install chromium
@@ -43,7 +46,7 @@ npx playwright install chromium
 E2E_ALLOW_WRITE=1 E2E_BASE_URL=http://127.0.0.1:8080 npm test
 ```
 
-On Windows PowerShell, set environment variables with `$env:E2E_ALLOW_WRITE='1'` and `$env:E2E_BASE_URL='http://127.0.0.1:8080'` before `npm test`. Use a separate Compose project and fresh volumes, e.g. `docker compose -p protube-e2e -f docker-compose.yml up --build -d`; do **not** run the test suite against the regular `protube` database even if the script accepts the URL. Make sure that only the disposable stack binds port 8080.
+On Windows PowerShell, set environment variables with `$env:E2E_ALLOW_WRITE='1'` and `$env:E2E_BASE_URL='http://127.0.0.1:8080'` before `npm test`. Set `$env:ENV_PROTUBE_STORE_DIR` to a new empty directory and set disposable DB credentials first. Use a separate Compose project and fresh volumes, e.g. `docker compose -p protube-e2e -f docker-compose.yml up --build -d`; do **not** run the test suite against the regular `protube` database even if the script accepts the URL. Make sure that only the disposable stack binds port 8080.
 
 Playwright creates `e2e/test-results/` and optionally `e2e/playwright-report/`. CI uploads traces and screenshots on failure.
 
