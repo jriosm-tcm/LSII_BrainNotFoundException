@@ -1,6 +1,6 @@
 # Delivery of BrainNotFoundException — ProTube
 
-> **Status reviewed: 8 December 2026.** This report describes the verified repository implementation and the last successful GitHub Actions runs from **4 December 2026**. `main` is the delivery branch; changes made after the deadline may not be evaluated. ✅ = implemented/evidenced, ⚠️ = implemented or planned but missing team confirmation or evidence, ❌ = not claimed.
+> **Status reviewed: 9 December 2026 (Alexis).** This report distinguishes historical main evidence from post-deadline Alexis validation. `main` is the delivery branch; changes made after the deadline may not be evaluated. ✅ = implemented/evidenced, ⚠️ = implemented or planned but missing team confirmation or evidence, ❌ = not claimed.
 
 ## Team
 
@@ -12,7 +12,7 @@
 
 ✅ **Course React + Redux requirement now implemented on `Alexis`.** The application uses `redux` and `react-redux` with a typed Redux store for the shared catalog search query and selected video, used across navigation and watch pages. The Redux store initializes the query from the URL; tests are in `frontend/src/__tests__/videoStore.test.tsx`. See [Redux architecture](docs/REDUX_ARCHITECTURE.md) and [the documented AI prompt](prompts/REDUX_MIGRATION.md).
 
-The upload draft's MP4/WebP `File` objects deliberately remain in local React state because they are not serializable Redux data. Authentication still relies on Spring Security's server-side HttpOnly session cookie, not on storing credentials in Redux. **CI/E2E results for the latest Redux branch commit must be checked before merging.**
+The upload draft's MP4/WebP `File` objects deliberately remain in local React state because they are not serializable Redux data. Authentication still relies on Spring Security's server-side HttpOnly session cookie, not on storing credentials in Redux. The integrated Redux changes passed full Alexis validation on 9 December; check the current HEAD before merging.
 
 ## MVP
 
@@ -95,6 +95,8 @@ The updated Docker configuration is pending fresh CI and instructor-machine vali
 
 ### Testing and CI evidence
 
+- **[Successful Alexis security/hygiene validation, 9 December](https://github.com/jriosm-tcm/LSII_BrainNotFoundException/actions/runs/48276440791)** — tracked-file hygiene, unit/coverage and Docker E2E passed; [additional CI](https://github.com/jriosm-tcm/LSII_BrainNotFoundException/actions/runs/48276440794) passed. This is branch evidence after the deadline.
+
 - **[Successful Alexis validation, 9 December 2026](https://github.com/jriosm-tcm/LSII_BrainNotFoundException/actions/runs/48274893676)** — course variables, portable store default, external video metadata/media, database persistence after restart, Playwright, build, lint and coverage gates passed. [CI](https://github.com/jriosm-tcm/LSII_BrainNotFoundException/actions/runs/48274893594) also passed. This is post-deadline branch evidence, not proof of the submitted main revision.
 
 - **[Successful `main` ProTube PR validation: 4 December 2026](https://github.com/jriosm-tcm/LSII_BrainNotFoundException/actions/runs/47389861540)** — `unit-and-coverage` and `e2e` both passed; frontend 70 tests, backend 66 tests, JaCoCo gates passed. Frontend coverage: lines 83.08%, statements 79.80%, functions 74.79%, branches 64.67%.
@@ -153,6 +155,8 @@ Optional improvements are not MVP requirements. Features not implemented must no
 
 ### AI traceability
 
+- Proposed shared configuration: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md). Both reflect the current architecture and refer to the course's approval rules. NFR-06/NFR-07 remain pending actual team approval and task links; these files do not establish prior approval.
+
 - Shared AI prompt documentation exists in [prompts/](prompts/), including [review/hardening prompt](prompts/CODE_REVIEW_HARDENING.md) and [prompt guidelines](prompts/README.md).
 - **Team to verify** the shared AI configuration was reviewed and approved, used by all members, and that AI-assisted commits reference both their prompt and the associated backlog task. Adding a prompt file alone does not demonstrate every required approval or link.
 - Every team member should be able to explain and defend code and architectural choices, including AI-assisted changes, at the individual exam.
@@ -162,7 +166,7 @@ Optional improvements are not MVP requirements. Features not implemented must no
 - [x] Deliverable source is present on [`main`](https://github.com/jriosm-tcm/LSII_BrainNotFoundException/tree/main) and the [merged feature/documentation PR #3](https://github.com/jriosm-tcm/LSII_BrainNotFoundException/pull/3) is recorded.
 - [x] Last available full `main` CI and E2E jobs succeeded on **4 December 2026**; more than 50% coverage evidenced.
 - [x] Password and developer-local paths removed from the tracked IntelliJ `Production.run.xml` in the integrated source.
-- [x] Generated H2 database removed from the current `Alexis` tree; local data and private environment files ignored. CI hygiene guard added (new run pending).
+- [x] Generated H2 database removed from the current `Alexis` tree; local data and private environment files ignored. CI hygiene guard passed in the 9 December [validation](https://github.com/jriosm-tcm/LSII_BrainNotFoundException/actions/runs/48276440791).
 - [ ] **Confirm the previously exposed PostgreSQL password was rotated** wherever it was used; a historical commit still contains it. Review history remediation with repository owners; no history rewrite or rotation performed.
 - [ ] Add full names and university emails of **all** team members.
 - [ ] Confirm videoGrabber sample MP4s/JSON can be loaded and played in the delivery environment.

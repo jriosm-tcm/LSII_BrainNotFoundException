@@ -1,0 +1,19 @@
+# AI configuration revision — NFR-06 / NFR-07
+
+**Status:** retrospective traceability record, proposed 9 December 2026. Team approval before use is not evidenced. This is not an approved reusable prompt.
+
+## Actual user instruction
+
+> vale vamos a seguir corrigiendo errores y problemas
+
+Context: the previous assistant identified creating AGENTS.md and updating CLAUDE.md as the next task after Docker validation and repository data hygiene.
+
+## Scope of this change
+
+Inspect the current Alexis source, configuration, CI, README and REQUIREMENT. Create a shared AI configuration that accurately reflects PostgreSQL production, file-backed H2 development, React Router, Redux, cookie/CSRF authentication, portable Docker store, test commands, coverage and safe handling of data. Make CLAUDE.md import the common instructions. Preserve the course rules for prior team approval, prompt/task traceability, PRs and reviews. Document actual validation results and distinguish drafts from approved prompts. Do not modify application functionality, main, history or approval records.
+
+## Pending evidence
+
+- Team approval of AGENTS.md and CLAUDE.md.
+- Review of this record and the historical prompts; prior approval cannot be established retrospectively by creating a file.
+- Real backlog task reference, team review, and latest CI evidence before any integration.

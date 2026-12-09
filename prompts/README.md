@@ -35,3 +35,7 @@ Each prompt file should contain:
 
 <optional: known limitations, follow-up edits usually needed, related PRs>
 ```
+
+## Historical records and approval status
+
+Files with `_DRAFT` in their name are retrospective or proposed records, not approved prompts. Other files (including sprint prompts) must also be checked for actual prior approval evidence; a filename or presence in Git is not evidence. Preserve the records of past use without treating them as approved or inventing dates or reviewers. New AI-assisted implementation requires an agreed configuration and approved prompt first. Record the real task link and approval evidence in the relevant prompt/PR. The 9 December configuration revision is proposed in [AI_CONFIG_REVIEW_DRAFT.md](AI_CONFIG_REVIEW_DRAFT.md); team review remains pending.
