@@ -17,3 +17,6 @@ Implement targeted patches and regression tests for the actionable security/priv
 - Document intentional limitations of stateless HTTP Basic and in-memory view rate limiting.
 
 This prompt is a retrospective traceability record of the user-supplied review and associated implementation. Review it with the team before merging.
+
+## Follow-up — repository data hygiene (9 December)
+User instruction: proceed with the next outstanding issue after Docker and E2E validation. Remove the tracked generated H2 database from Alexis only; exclude local databases, environment files and store content, sanitize shared IntelliJ configuration, add a tracked-file regression guard, and document verified CI evidence and credential rotation/history remediation. Do not delete PostgreSQL volumes, rewrite shared history, expose the historical password, or merge to main. Team review/approval and the backlog task link are not independently verified.

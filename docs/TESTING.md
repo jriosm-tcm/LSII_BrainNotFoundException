@@ -54,7 +54,7 @@ Playwright creates `e2e/test-results/` and optionally `e2e/playwright-report/`. 
 
 `.github/workflows/main.yml` runs on PRs into `main` and on pushes to `main`/`Alexis`:
 
-1. Build TypeScript/Vite, lint and run Jest with its coverage gate.
+1. Reject tracked local databases, private environment files and local video files; then build TypeScript/Vite, lint and run Jest with its coverage gate.
 2. Run `mvn -B -Pdev clean verify` and check JaCoCo coverage.
 3. Build and launch the full disposable Docker Compose application at `http://127.0.0.1:8080`.
 4. Run browser E2E tests in Chromium, collect artifacts and inspect logs on failure.
@@ -63,4 +63,4 @@ Playwright creates `e2e/test-results/` and optionally `e2e/playwright-report/`. 
 
 ## Current status
 
-The latest **previously verified** `main` jobs passed on 4 December 2026: [unit/coverage and Playwright E2E](https://github.com/jriosm-tcm/LSII_BrainNotFoundException/actions/runs/47389861540). The `Alexis` branch was also green on 8 December before the latest comment-like work: [validation](https://github.com/jriosm-tcm/LSII_BrainNotFoundException/actions/runs/48173378983). The comment-like UI fix adds an authenticated `GET /videos/{id}/comments/likes/mine` bulk query with backend and frontend tests. **Check the newest GitHub Actions run on the current HEAD before calling it green.**
+The latest **previously verified** `main` jobs passed on 4 December 2026: [unit/coverage and Playwright E2E](https://github.com/jriosm-tcm/LSII_BrainNotFoundException/actions/runs/47389861540). The `Alexis` branch was also green on 8 December before the latest comment-like work: [validation](https://github.com/jriosm-tcm/LSII_BrainNotFoundException/actions/runs/48173378983). The comment-like UI fix adds an authenticated `GET /videos/{id}/comments/likes/mine` bulk query with backend and frontend tests. The Docker/credential fix on `Alexis` passed full validation on 9 December: [CI and E2E](https://github.com/jriosm-tcm/LSII_BrainNotFoundException/actions/runs/48274893676). The subsequent repository-hygiene guard must be validated on its own commit. **Check the newest GitHub Actions run on the current HEAD before calling it green.**

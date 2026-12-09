@@ -2,11 +2,17 @@
 .idea/
 # Local secrets and environment configuration
 .env
-.env.local
-.env.*.local
+.env.*
+!.env.example
+# These two frontend files contain only public Vite configuration.
+!/frontend/.env.development
+!/frontend/.env.production
+
+# Developer-only IntelliJ run configurations
+.run/*.local.run.xml
 
 # Generated local H2 databases: never commit local application records.
-# Note: existing tracked files must be backed up and untracked separately.
+# Back up generated databases locally; never commit them.
 data/*.mv.db
 data/*.trace.db
 **/*.mv.db

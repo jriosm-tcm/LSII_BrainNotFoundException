@@ -15,6 +15,28 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Reject tracked local data and environment files
+        run: |
+          python3 - <<'PY'
+          import os
+          import subprocess
+          from pathlib import PurePosixPath
+
+          allowed_env = {".env.example", "frontend/.env.development", "frontend/.env.production"}
+          bad = []
+          for raw in subprocess.check_output(["git", "ls-files", "-z"]).split(b"\x00"):
+              if not raw:
+                  continue
+              path = os.fsdecode(raw)
+              name = PurePosixPath(path).name
+              if (name.endswith((".mv.db", ".trace.db"))
+                  or path.startswith("store/")
+                  or (name == ".env" or name.startswith(".env.")) and path not in allowed_env
+                  or path.startswith(".run/") and name.endswith(".local.run.xml")):
+                  bad.append(path)
+          if bad:
+              raise SystemExit("Local-only files tracked by Git:\n" + "\n".join(bad))
+          PY
       - name: Node.js 22
         uses: actions/setup-node@v4
         with:

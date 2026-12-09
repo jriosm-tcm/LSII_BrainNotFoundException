@@ -1,4 +1,4 @@
-# Security and review status — 8 December 2026
+# Security and review status — 9 December 2026
 
 This document describes the current implementation on branch `Alexis`; it supersedes the older Basic-auth and custom-router notes.
 
@@ -14,14 +14,14 @@ This document describes the current implementation on branch `Alexis`; it supers
 - Signed-in users can retrieve their **own** liked-comment IDs with a query scoped to the current video's comments, so Like/Unlike state is restored after page reload.
 - The UI only offers Reply on top-level comments; the backend independently rejects nested replies.
 - View tracking has a two-minute, per-video/IP in-memory cooldown; it is not distributed anti-fraud detection.
-- The latest verified CI before this review completed successfully on 4 December 2026. **Verify new commits separately.** See [TESTING.md](TESTING.md).
+- The 9 December Docker, coverage and E2E validation passed on commit 6ed1a124b060d45db4110d5e73e8c5a5f5902bd4 ([run](https://github.com/jriosm-tcm/LSII_BrainNotFoundException/actions/runs/48274893676)). **Verify new commits separately.** See [TESTING.md](TESTING.md).
 
 ## Risks and tasks not yet closed
 
-1. **Previously committed database credential:** the current shared IntelliJ run config is sanitized, but the password may remain in Git history or deployed databases. Rotate the affected password and assess history exposure; deleting it from HEAD does not invalidate it.
-2. **Local H2 file tracked in Git:** `data/protube.mv.db` is a generated development database and should not be distributed. A `.gitignore` rule blocks *new* generated files, but it does not untrack already committed files. Make a backup on machines that need it before arranging its removal from version control.
+1. **Previously committed database credential:** a historical version of the Production run configuration dated 1 December contains a database password. The current shared IntelliJ configurations do not store credentials or personal paths. Rotate the affected password wherever used and assess history exposure with the team. Do not copy the password into issues or documentation. No history rewrite or credential rotation has been performed.
+2. **Local H2 file:** `data/protube.mv.db` was removed from the tracked tree on `Alexis` and remains ignored, along with local environment files and `store/`. CI rejects accidentally tracked local data. The old database remains in Git history. Before pulling the removal commit on a machine that needs the H2 file, stop its application and back up the file outside the repository. Pull normally and restore the backup to the ignored path if needed. PostgreSQL volumes are not affected.
 3. **Username changes and old profile links:** links formed from previous usernames may stop resolving. Prefer stable immutable creator identifiers or an explicit redirect/history design.
-4. **Legacy videoGrabber content:** new Docker volumes start empty. The team must import and verify matching JSON/MP4/WebP sample files for the final demonstration.
+4. **Legacy videoGrabber content:** CI verified metadata import and media serving from an external store on 9 December. Place the actual sample files in `./store` (or provide the course store variable) and verify them on the delivery machine.
 5. **Architecture and scaling:** comment/stats business logic still lives partly in controllers; public catalog creator translation performs lookups; view deduplication does not survive restart.
 6. **UI and accessibility:** conduct real mobile and keyboard navigation checks and inspect browser errors, rather than relying solely on unit coverage.
 7. **Approval and AI traceability:** confirm every required PR approval/Copilot review, the shared AI configuration approval and prompt/task references as required by the course.
@@ -34,3 +34,9 @@ This document describes the current implementation on branch `Alexis`; it supers
 - Run a fresh end-to-end Docker validation only with disposable volumes. Never use `docker compose down -v` against a real instance containing user data.
 
 A green CI run validates the scenarios tested, not the absence of all security issues.
+
+## Credential rotation and local IDE configuration
+
+- Configure credentials through environment variables in the local OS/IDE, not shared `.run` files. For direct development runs configure `ENV_PROTUBE_STORE_DIR` to the local store directory and the optional OAuth variables to non-secret placeholders if OAuth is not used. Use the project Java 21 SDK.
+- If an existing PostgreSQL volume uses the exposed password, back up PostgreSQL first. Use an authenticated administrator session and PostgreSQL's interactive `\\password` command for the affected role, then update the private `.env` and recreate the backend. Changing `ENV_PROTUBE_DB_PASS` alone does not change an initialized PostgreSQL role. Coordinate changes to other installations and do not delete volumes.
+- Review history remediation with the repository owners. Removing a tracked file now does not erase historical copies, clones or forks. No force-push has been authorized.

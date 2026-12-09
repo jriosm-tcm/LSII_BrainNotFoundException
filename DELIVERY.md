@@ -30,7 +30,7 @@ The upload draft's MP4/WebP `File` objects deliberately remain in local React st
 | User profile (avatar, description, etc.) | ✅ | Private editable profile, public creator profile, username change with duplicate validation, avatar upload and biography. |
 | Video metadata editor | ✅ | Creator Studio editing of owned video title, description, tags, category and thumbnail with ownership checks. |
 | E2E tests (Cypress, Selenium, etc.) | ✅ | Playwright automated browser tests run against a disposable Docker-based application; latest verified [`main` E2E run](https://github.com/jriosm-tcm/LSII_BrainNotFoundException/actions/runs/47389861540) completed successfully on 4 December 2026. |
-| Containerized application delivery | ⚠️ | Docker Compose builds frontend (nginx), Spring Boot backend and PostgreSQL. Healthcheck is a basic TCP probe of backend port 8080; the frontend no longer waits for backend `service_healthy`. Earlier CI Docker startup and E2E succeeded; the updated external-store configuration needs a fresh run. |
+| Containerized application delivery | ✅ | Docker Compose builds frontend (nginx), Spring Boot backend and PostgreSQL. Healthcheck is a basic TCP probe of backend port 8080; the frontend no longer waits for backend `service_healthy`. Docker startup, external-store import, database persistence and E2E passed on `Alexis` on 9 December (see evidence below). Actual delivery-machine media still require verification. |
 | CI validation (GitHub Actions) | ✅ | Build, ESLint, Jest, JUnit, JaCoCo, database persistence restart check and Playwright E2E. [Validation](https://github.com/jriosm-tcm/LSII_BrainNotFoundException/actions/runs/47389861540) and [CI](https://github.com/jriosm-tcm/LSII_BrainNotFoundException/actions/runs/47389861590) on `main` succeeded on 4 December 2026. |
 | **More than 50% test coverage** | ✅ | Frontend: 83.08% lines, 79.80% statements, 74.79% functions, 64.67% branches; **70/70 Jest** tests passed. Backend: **66/66 JUnit** tests passed and JaCoCo reported all configured coverage checks met. Report is based on the verified 4 December `main` build. |
 
@@ -94,6 +94,8 @@ On startup, numbered JSON records with matching MP4s are imported into PostgreSQ
 The updated Docker configuration is pending fresh CI and instructor-machine validation. Historical results below do not verify these changes. The update is after the documented 8 December deadline.
 
 ### Testing and CI evidence
+
+- **[Successful Alexis validation, 9 December 2026](https://github.com/jriosm-tcm/LSII_BrainNotFoundException/actions/runs/48274893676)** — course variables, portable store default, external video metadata/media, database persistence after restart, Playwright, build, lint and coverage gates passed. [CI](https://github.com/jriosm-tcm/LSII_BrainNotFoundException/actions/runs/48274893594) also passed. This is post-deadline branch evidence, not proof of the submitted main revision.
 
 - **[Successful `main` ProTube PR validation: 4 December 2026](https://github.com/jriosm-tcm/LSII_BrainNotFoundException/actions/runs/47389861540)** — `unit-and-coverage` and `e2e` both passed; frontend 70 tests, backend 66 tests, JaCoCo gates passed. Frontend coverage: lines 83.08%, statements 79.80%, functions 74.79%, branches 64.67%.
 - **[Successful `main` ProTube CI: 4 December 2026](https://github.com/jriosm-tcm/LSII_BrainNotFoundException/actions/runs/47389861590)** — frontend and backend jobs passed.
@@ -160,7 +162,8 @@ Optional improvements are not MVP requirements. Features not implemented must no
 - [x] Deliverable source is present on [`main`](https://github.com/jriosm-tcm/LSII_BrainNotFoundException/tree/main) and the [merged feature/documentation PR #3](https://github.com/jriosm-tcm/LSII_BrainNotFoundException/pull/3) is recorded.
 - [x] Last available full `main` CI and E2E jobs succeeded on **4 December 2026**; more than 50% coverage evidenced.
 - [x] Password and developer-local paths removed from the tracked IntelliJ `Production.run.xml` in the integrated source.
-- [ ] **Confirm the previously exposed PostgreSQL password was rotated** wherever it was used; removing it from the latest Git revision does not revoke historical exposure.
+- [x] Generated H2 database removed from the current `Alexis` tree; local data and private environment files ignored. CI hygiene guard added (new run pending).
+- [ ] **Confirm the previously exposed PostgreSQL password was rotated** wherever it was used; a historical commit still contains it. Review history remediation with repository owners; no history rewrite or rotation performed.
 - [ ] Add full names and university emails of **all** team members.
 - [ ] Confirm videoGrabber sample MP4s/JSON can be loaded and played in the delivery environment.
 - [ ] Attach actual links to sprint demos/reviews and verify team Agile evidence.
