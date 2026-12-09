@@ -27,3 +27,10 @@ GitHub compare Alexis as base: main 1 ahead / 33 behind, no changed files relati
 - Extracted CommentService and VideoStatsService. Controllers retain endpoint mappings, HTTP statuses and JSON field names. Services own transaction boundaries, rules, aggregation and validation. Comment likes retain DB locking; public identity resolution stays batched.
 - View cooldown now uses a bounded insertion-ordered cache, evicting the oldest record instead of clearing every active client. Time sources are injectable for deterministic UTC and expiry tests. This remains an in-memory, single-instance protection, not distributed analytics or unique-viewer measurement.
 - Added regression tests for invalid comments, like removal and zero-like counts, view cooldown boundaries, independent clients/videos, UTC date gaps, missing videos and invalid identifiers. New CI pending; do not claim new coverage until measured. The 90% target remains a future objective, not a gate change.
+
+## Frontend coverage follow-up
+
+- The backend extraction passed full CI: 79 frontend, 84 backend and 2 Playwright tests ([run](https://github.com/jriosm-tcm/LSII_BrainNotFoundException/actions/runs/48297791464)). Verified frontend line coverage remains 84.19% before this frontend work.
+- Added 25 frontend behavior test cases: 5 Studio cases, 9 thumbnail generator cases, 4 saved-list cases, 7 upload cases. Unit tests simulate decoder/canvas output and API responses; they are not real browser codec tests.
+- Fixed Studio request failures that previously displayed an empty list or indefinite loading. Added per-file coverage reporting; existing test collection scope and thresholds are unchanged.
+- New CI must confirm these changes and actual coverage. No claim of 90% yet; no external quality platform configured. Team approval and task association remain pending.
