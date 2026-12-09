@@ -25,3 +25,6 @@ User instruction: proceed with the next outstanding issue after Docker and E2E v
 
 ## Follow-up — targeted high-impact improvements
 User instruction: “vale, haz los alto”. Review the current branch; optimize owner filtering and batch creator identity resolution without exposing emails; move library operations to a transactional service and lock the video row before toggling saved items; prevent stale search responses; extract recommendation ranking and add regression tests. Address the observed HTTP 429 Maven Central failure with a bounded Docker build retry/cache, without ignoring test failures. Compare teammates' branches but do not merge. No prior team prompt approval or real backlog item link is established. This note is retrospective.
+
+## Follow-up — comments and analytics services
+User instruction: “vamos”, referring to extracting comments and statistics business logic and improving coverage. Preserve routes, HTTP codes and JSON shape, move transaction ownership into CommentService, extract VideoStatsService with deterministic time sources and bounded eviction, and add tests for edge cases. Keep single-instance cooldown limitations explicit. No history changes, merges, fake approvals or changed coverage exclusions. Prior team approval and actual backlog task remain unverified.

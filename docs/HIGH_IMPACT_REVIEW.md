@@ -20,3 +20,10 @@ GitHub compare Alexis as base: main 1 ahead / 33 behind, no changed files relati
 - SonarQube: evaluate locally or with a team-provided SonarCloud/SonarQube project and appropriate credentials; no configured external scanner or quality gate is claimed.
 - Review exact latest CI and run actual concurrent requests against disposable PostgreSQL before declaring concurrency fully validated.
 - Main and teammate branches untouched; no PR, force push or merge. Changes are post-deadline and may not count for course grading. Team approval of AI configuration/prompt and actual task association remain unverified.
+
+## Follow-up — comments and analytics service extraction
+
+- Previous full validation passed: 79 frontend, 73 backend and 2 E2E tests; frontend coverage 84.19% lines, 81.06% statements, 77.13% functions and 66.72% branches ([run](https://github.com/jriosm-tcm/LSII_BrainNotFoundException/actions/runs/48296878058)).
+- Extracted CommentService and VideoStatsService. Controllers retain endpoint mappings, HTTP statuses and JSON field names. Services own transaction boundaries, rules, aggregation and validation. Comment likes retain DB locking; public identity resolution stays batched.
+- View cooldown now uses a bounded insertion-ordered cache, evicting the oldest record instead of clearing every active client. Time sources are injectable for deterministic UTC and expiry tests. This remains an in-memory, single-instance protection, not distributed analytics or unique-viewer measurement.
+- Added regression tests for invalid comments, like removal and zero-like counts, view cooldown boundaries, independent clients/videos, UTC date gaps, missing videos and invalid identifiers. New CI pending; do not claim new coverage until measured. The 90% target remains a future objective, not a gate change.
