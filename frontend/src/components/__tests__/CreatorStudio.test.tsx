@@ -74,4 +74,52 @@ describe('creator studio (US-07 and US-11)', () => {
     render(<CreatorStudio auth={auth} />);
     expect(await screen.findByText(/You have no uploads yet/)).toBeInTheDocument();
   });
+
+  it('distinguishes a failed catalog request from an empty studio', async () => {
+    jest.mocked(getMyVideos).mockRejectedValue(new Error('offline'));
+    render(<CreatorStudio auth={auth} />);
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not load your videos.');
+    expect(screen.queryByText(/You have no uploads yet/)).not.toBeInTheDocument();
+  });
+
+  it('shows analytics failure without disabling the metadata editor', async () => {
+    jest.mocked(getCreatorVideoStats).mockRejectedValue(new Error('offline'));
+    render(<CreatorStudio auth={auth} />);
+    expect(await screen.findByText('Analytics unavailable.')).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('Could not load analytics');
+    expect(screen.getByRole('button', { name: 'Save changes' })).toBeEnabled();
+  });
+
+  it('selects another upload and requests only its analytics', async () => {
+    const second = { ...video, id: '12', title: 'Second upload', thumbnailUrl: '/media/12.webp' };
+    jest.mocked(getMyVideos).mockResolvedValue({ data: [video, second] } as never);
+    render(<CreatorStudio auth={auth} />);
+    await screen.findByDisplayValue('Original tutorial');
+    fireEvent.click(screen.getByRole('button', { name: /Second upload/ }));
+    await screen.findByDisplayValue('Second upload');
+    expect(getCreatorVideoStats).toHaveBeenLastCalledWith('12');
+    expect(screen.getByAltText('Current video thumbnail')).toHaveAttribute('src', expect.stringContaining('/media/12.webp'));
+  });
+
+  it('uploads a replacement thumbnail after saving metadata', async () => {
+    render(<CreatorStudio auth={auth} />);
+    await screen.findByDisplayValue('Original tutorial');
+    const thumbnail = new File(['image'], 'cover.webp', { type: 'image/webp' });
+    fireEvent.change(screen.getByLabelText(/Thumbnail · WebP/), { target: { files: [thumbnail] } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+    expect(await screen.findByText('Video details saved successfully.')).toBeInTheDocument();
+    expect(uploadVideoThumbnail).toHaveBeenCalledWith('11', thumbnail);
+    expect(editVideo).toHaveBeenCalledTimes(1);
+  });
+
+  it('reports the server error on a rejected save and allows retry', async () => {
+    jest.mocked(editVideo).mockRejectedValueOnce({ isAxiosError: true, response: { data: { error: 'Forbidden' } } });
+    render(<CreatorStudio auth={auth} />);
+    await screen.findByDisplayValue('Original tutorial');
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+    expect(await screen.findByRole('status')).toHaveTextContent('Forbidden');
+    expect(screen.getByRole('button', { name: 'Save changes' })).toBeEnabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+    expect(await screen.findByText('Video details saved successfully.')).toBeInTheDocument();
+  });
 });

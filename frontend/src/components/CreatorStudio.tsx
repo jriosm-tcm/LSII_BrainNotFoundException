@@ -94,7 +94,8 @@ export function CreatorStudio({ auth }: { auth: Auth }) {
     <h1>ProTube Studio</h1>
     <p className="dashboard-subtitle">Manage your uploads and follow their performance.</p>
     {loading && <p className="loading-state">Loading your videos...</p>}
-    {!loading && videos.length === 0 && <p className="empty-state">You have no uploads yet. Publish a video to unlock your studio.</p>}
+    {!loading && videos.length === 0 && message && <p role="alert">{message}</p>}
+    {!loading && videos.length === 0 && !message && <p className="empty-state">You have no uploads yet. Publish a video to unlock your studio.</p>}
     {!loading && videos.length > 0 && <div className="studio-layout">
       <aside className="studio-video-list" aria-label="Your videos">
         <h2>Content <span>{videos.length}</span></h2>
@@ -134,7 +135,7 @@ export function CreatorStudio({ auth }: { auth: Auth }) {
             </div>
             <div className="studio-axis"><span>{points[0]?.date}</span><span>{points[points.length - 1]?.date}</span></div>
             <p className="studio-note">Real views recorded by ProTube. Older views without a timestamp count toward the total, but not the daily chart.</p>
-          </> : <p className="studio-note">Loading analytics...</p>}
+          </> : <p className="studio-note">{message === 'Could not load analytics for this video.' ? 'Analytics unavailable.' : 'Loading analytics...'}</p>}
         </div>
         <div className="studio-panel">
           <div className="studio-section-heading"><h3>Edit video details</h3><span>Only you can change this video</span></div>
@@ -166,6 +167,6 @@ export function CreatorStudio({ auth }: { auth: Auth }) {
         </div>
       </div>}
     </div>}
-    {!loading && videos.length === 0 && totalViews === 0 && <p className="studio-note">Only uploaded videos belonging to your account appear in this dashboard.</p>}
+    {!loading && videos.length === 0 && !message && totalViews === 0 && <p className="studio-note">Only uploaded videos belonging to your account appear in this dashboard.</p>}
   </section>;
 }

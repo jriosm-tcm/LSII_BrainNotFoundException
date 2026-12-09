@@ -28,3 +28,6 @@ User instruction: “vale, haz los alto”. Review the current branch; optimize 
 
 ## Follow-up — comments and analytics services
 User instruction: “vamos”, referring to extracting comments and statistics business logic and improving coverage. Preserve routes, HTTP codes and JSON shape, move transaction ownership into CommentService, extract VideoStatsService with deterministic time sources and bounded eviction, and add tests for edge cases. Keep single-instance cooldown limitations explicit. No history changes, merges, fake approvals or changed coverage exclusions. Prior team approval and actual backlog task remain unverified.
+
+## Follow-up — frontend coverage
+User instruction: “vale, vamos”, referring to improving real frontend coverage toward 90%. Add behavior tests for thumbnail generation, saved lists, Creator Studio errors and updates; surface real failed Studio requests instead of misleading empty/loading states. Preserve existing coverage scope and thresholds, and print per-file coverage in CI to guide subsequent work. Browser decoder/canvas operations are simulated for unit tests; do not claim real codec validation or measured 90% without a successful report. Prior team approval and actual backlog task remain unverified.

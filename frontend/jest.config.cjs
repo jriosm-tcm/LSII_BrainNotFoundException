@@ -22,7 +22,7 @@ module.exports = {
     '!src/components/TestLink*.tsx',
     '!src/components/VideoGrid.tsx',
   ],
-  coverageReporters: ['text-summary', 'json-summary', 'lcov', 'html'],
+  coverageReporters: ['text', 'text-summary', 'json-summary', 'lcov', 'html'],
   coverageThreshold: {
     global: {
       branches: 60,
