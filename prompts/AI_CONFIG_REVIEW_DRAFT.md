@@ -17,3 +17,6 @@ Inspect the current Alexis source, configuration, CI, README and REQUIREMENT. Cr
 - Team approval of AGENTS.md and CLAUDE.md.
 - Review of this record and the historical prompts; prior approval cannot be established retrospectively by creating a file.
 - Real backlog task reference, team review, and latest CI evidence before any integration.
+
+## Follow-up — traceability audit
+User instruction: “VALE, SIGUIENTE”, referring to the previously proposed prompt review. Inspect existing prompt records and reachable commit messages, preserve historical content, add an evidence-based index and list missing references, clarify approval versus historical usage, and update the template and delivery notes. Do not invent task IDs, approve prompts on behalf of the team, or modify history. See docs/AI_TRACEABILITY.md. This is a retrospective record, not prior team approval.

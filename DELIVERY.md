@@ -155,6 +155,8 @@ Optional improvements are not MVP requirements. Features not implemented must no
 
 ### AI traceability
 
+- [AI traceability audit](docs/AI_TRACEABILITY.md): 326 reachable commits at the audited Alexis snapshot, 186 explicitly AI-marked, 144 with prompt file paths and 42 without. Actual backlog item links and prior team approval remain unverified. Historical gaps are listed without rewriting commit history.
+
 - Proposed shared configuration: [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md). Both reflect the current architecture and refer to the course's approval rules. NFR-06/NFR-07 remain pending actual team approval and task links; these files do not establish prior approval.
 
 - Shared AI prompt documentation exists in [prompts/](prompts/), including [review/hardening prompt](prompts/CODE_REVIEW_HARDENING.md) and [prompt guidelines](prompts/README.md).

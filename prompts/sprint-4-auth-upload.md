@@ -23,3 +23,5 @@ Required review:
 5. Review upload size limits, file validation and cleanup behavior.
 
 All related commits explicitly include [AI-assisted].
+
+**Review note (9 December 2026):** Historical record; prior team approval has not been verified. See [AI traceability audit](../docs/AI_TRACEABILITY.md) for commit and requirement associations. Do not treat this record as an approved prompt for future use. The historical Basic-auth/JSON implementation was superseded by server-side cookie sessions and PostgreSQL metadata. Its limitations are not the current runtime design.

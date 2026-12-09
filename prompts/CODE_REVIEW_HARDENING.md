@@ -20,3 +20,5 @@ This prompt is a retrospective traceability record of the user-supplied review a
 
 ## Follow-up — repository data hygiene (9 December)
 User instruction: proceed with the next outstanding issue after Docker and E2E validation. Remove the tracked generated H2 database from Alexis only; exclude local databases, environment files and store content, sanitize shared IntelliJ configuration, add a tracked-file regression guard, and document verified CI evidence and credential rotation/history remediation. Do not delete PostgreSQL volumes, rewrite shared history, expose the historical password, or merge to main. Team review/approval and the backlog task link are not independently verified.
+
+**Review note (9 December 2026):** Historical record; prior team approval has not been verified. See [AI traceability audit](../docs/AI_TRACEABILITY.md) for commit and requirement associations. Do not treat this record as an approved prompt for future use. The historical reference to stateless HTTP Basic is not the current authentication design; see AGENTS.md and docs/API.md.

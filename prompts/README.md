@@ -1,41 +1,27 @@
 # Prompts
 
-This folder preserves the prompts used to generate code, architecture or other project artifacts with AI, per
-`REQUIREMENT.md` (NFR-07) and the "Usage of AI" section of the root [README.md](../README.md).
+The course requires shared AI configuration and prompts to be agreed, reviewed and approved **before use** (NFR-06/NFR-07; see [README.md](../README.md) and [REQUIREMENT.md](../REQUIREMENT.md)).
 
-## Rules
+## Workflow for future work
 
-* A prompt is added here **only after** the team has agreed on it and approved its use — don't commit ad hoc
-  prompts nobody else reviewed.
-* When a task type is already covered by an approved prompt below, reuse it instead of writing a new one. If it
-  needs a change, update it through the same team review process.
-* Commit the prompt file together with (or referenced by) the PR that used it, so the change stays traceable back
-  to the prompt that produced it.
+1. Confirm the shared AI configuration is approved. Identify the real backlog task and relevant requirements.
+2. Reuse an approved prompt or propose a new one using [TEMPLATE.md](TEMPLATE.md); obtain team approval before implementation.
+3. Preserve the actual prompt and approval evidence in the repository. Use a numbered approved-prompt filename (NN-short-description.md) for new approved prompts; keep historical filenames stable so existing commit references do not break.
+4. Clearly mark AI use in the commit message, referencing the prompt path and real task. Avoid unnecessary AI commentary in source code, but never conceal AI assistance from the commit/PR record.
+5. Link test evidence and the prompt in the PR; request review and resolve Copilot comments before merging.
 
-## Naming convention
+Example (illustrative, not a real task):
 
-`NN-short-description.md`, numbered in the order they were approved, e.g. `01-generate-crud-controller.md`.
+```text
+fix(scope): describe the change
 
-## File template
-
-Each prompt file should contain:
-
-```markdown
-# <Short title>
-
-**Approved on:** YYYY-MM-DD
-**Approved by:** <team members / PR link>
-**Used for:** <what kind of task this prompt is for, e.g. "scaffolding a Spring REST controller">
-
-## Prompt
-
-<the actual prompt text>
-
-## Notes
-
-<optional: known limitations, follow-up edits usually needed, related PRs>
+AI-assisted: prompts/<approved-prompt-file>.md
+Task: <actual GitHub issue or Projects item link>
+Requirement: <US or NFR>
 ```
 
 ## Historical records and approval status
 
-Files with `_DRAFT` in their name are retrospective or proposed records, not approved prompts. Other files (including sprint prompts) must also be checked for actual prior approval evidence; a filename or presence in Git is not evidence. Preserve the records of past use without treating them as approved or inventing dates or reviewers. New AI-assisted implementation requires an agreed configuration and approved prompt first. Record the real task link and approval evidence in the relevant prompt/PR. The 9 December configuration revision is proposed in [AI_CONFIG_REVIEW_DRAFT.md](AI_CONFIG_REVIEW_DRAFT.md); team review remains pending.
+The existing prompt records, including files with _DRAFT and historical sprint records, document prior AI-assisted work or proposed changes. Their presence does not prove prior approval. Keep the original text and existing paths; append clearly dated review notes instead of rewriting history or claiming old instructions were approved. Do not use a historical record as an approved prompt unless real approval is established.
+
+See [AI traceability audit](../docs/AI_TRACEABILITY.md) for the existing prompt index, commit counts, missing references and outstanding task/approval evidence. The 9 December shared configuration is proposed and pending team review.

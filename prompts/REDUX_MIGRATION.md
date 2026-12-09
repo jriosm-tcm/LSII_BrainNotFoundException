@@ -19,3 +19,5 @@ The course kickoff specifies **React + Redux** for the frontend (Week 1, technol
 - This is a lightweight Redux integration for genuinely shared UI state; it is not a full migration of every transient component state.
 - The backend, PostgreSQL, video storage, routes, and authentication are deliberately unchanged.
 - The team must review/approve this prompt and associated change according to the course AI traceability rules before a PR is merged into `main`.
+
+**Review note (9 December 2026):** Historical record; prior team approval has not been verified. See [AI traceability audit](../docs/AI_TRACEABILITY.md) for commit and requirement associations. Do not treat this record as an approved prompt for future use. Redux implementation commits also cite CODE_REVIEW_HARDENING.md; the audit records this without changing their messages.
