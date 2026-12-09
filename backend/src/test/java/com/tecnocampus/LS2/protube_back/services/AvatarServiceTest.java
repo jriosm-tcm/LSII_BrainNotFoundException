@@ -66,4 +66,44 @@ class AvatarServiceTest {
         assertThrows(IllegalArgumentException.class,
                 () -> avatars.upload("missing@example.com", file));
     }
+
+    @Test
+    void jpegReplacementDeletesPreviousOwnedAvatar() throws IOException {
+        var user = new AppUser("owner@example.com", "hash");
+        when(users.findByEmailIgnoreCase(user.getEmail())).thenReturn(Optional.of(user));
+        byte[] png = {(byte) 137, 80, 78, 71, 13, 10, 26, 10};
+        String oldUrl = avatars.upload(user.getEmail(), new MockMultipartFile("file", "a.png", "image/png", png));
+        String oldName = oldUrl.substring(oldUrl.lastIndexOf('/') + 1);
+        byte[] jpeg = {(byte) 255, (byte) 216, (byte) 255, 0};
+        String newUrl = avatars.upload(user.getEmail(), new MockMultipartFile("file", "a.jpg", "image/jpeg", jpeg));
+        String newName = newUrl.substring(newUrl.lastIndexOf('/') + 1);
+        assertTrue(newName.endsWith(".jpg"));
+        assertEquals(MediaType.IMAGE_JPEG, avatars.mediaType(newName));
+        assertTrue(avatars.read(newName).exists());
+        assertThrows(FileNotFoundException.class, () -> avatars.read(oldName));
+    }
+
+    @Test
+    void rejectsNullOversizedAndShortImageBeforePersistence() {
+        var oversized = mock(org.springframework.web.multipart.MultipartFile.class);
+        when(oversized.getSize()).thenReturn(2L * 1024 * 1024 + 1);
+        assertThrows(IllegalArgumentException.class, () -> avatars.upload("owner", null));
+        assertThrows(IllegalArgumentException.class, () -> avatars.upload("owner", oversized));
+        assertThrows(IllegalArgumentException.class, () -> avatars.upload("owner",
+                new MockMultipartFile("file", "short.jpg", "image/jpeg", new byte[]{1, 2})));
+        verifyNoInteractions(users);
+    }
+
+    @Test
+    void databaseFailureRemovesNewAvatarFile() throws IOException {
+        var user = new AppUser("owner@example.com", "hash");
+        when(users.findByEmailIgnoreCase(user.getEmail())).thenReturn(Optional.of(user));
+        when(users.save(user)).thenThrow(new IllegalStateException("database unavailable"));
+        byte[] jpeg = {(byte) 255, (byte) 216, (byte) 255};
+        assertThrows(IllegalStateException.class, () -> avatars.upload(user.getEmail(),
+                new MockMultipartFile("file", "a.jpg", "image/jpeg", jpeg)));
+        try (var files = java.nio.file.Files.list(store.resolve("avatars"))) {
+            assertEquals(0, files.count());
+        }
+    }
 }
