@@ -4,6 +4,7 @@ import com.tecnocampus.LS2.protube_back.comments.CommentLikeRepository;
 import com.tecnocampus.LS2.protube_back.comments.VideoComment;
 import com.tecnocampus.LS2.protube_back.comments.VideoCommentRepository;
 import com.tecnocampus.LS2.protube_back.services.VideoService;
+import com.tecnocampus.LS2.protube_back.services.CommentService;
 import com.tecnocampus.LS2.protube_back.services.CreatorIdentityService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -36,7 +37,7 @@ class CommentsControllerTest {
             return email.startsWith("viewer") ? "creator-2" : "creator-1";
         });
         auth = mock(Authentication.class);
-        controller = new CommentsController(comments, videos, likes, identities);
+        controller = new CommentsController(new CommentService(comments, videos, likes, identities));
     }
 
     @Test
@@ -46,7 +47,7 @@ class CommentsControllerTest {
         when(comments.save(any(VideoComment.class))).thenAnswer(invocation -> invocation.getArgument(0));
         var result = controller.create("7", new CommentsController.CommentInput(" Hello "), auth);
         assertEquals(201, result.getStatusCode().value());
-        CommentsController.PublicComment saved = (CommentsController.PublicComment) result.getBody();
+        CommentService.PublicComment saved = (CommentService.PublicComment) result.getBody();
         assertNotNull(saved);
         assertEquals("Hello", saved.content());
         assertEquals("creator-1", saved.author());
@@ -69,7 +70,7 @@ class CommentsControllerTest {
         when(comments.save(any(VideoComment.class))).thenAnswer(invocation -> invocation.getArgument(0));
         var result = controller.reply("7", 12L, new CommentsController.ReplyInput(" Reply "), auth);
         assertEquals(201, result.getStatusCode().value());
-        CommentsController.PublicComment child = (CommentsController.PublicComment) result.getBody();
+        CommentService.PublicComment child = (CommentService.PublicComment) result.getBody();
         assertNotNull(child);
         assertEquals(12L, child.parentId());
         assertEquals("Reply", child.content());
