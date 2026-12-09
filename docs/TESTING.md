@@ -52,7 +52,7 @@ Playwright creates `e2e/test-results/` and optionally `e2e/playwright-report/`. 
 
 ## CI configuration
 
-`.github/workflows/main.yml` runs on PRs into `main` and on pushes to `main`/`Alexis`:
+On the proposed Gitflow configuration in Alexis, `.github/workflows/main.yml` runs on PRs into `main`/`develop` and on pushes to `main`/`develop`/`Alexis`. The additional CI workflow also includes develop pushes. These changes are not yet integrated into main or develop:
 
 1. Reject tracked local databases, private environment files and local video files; then build TypeScript/Vite, lint and run Jest with its coverage gate.
 2. Run `mvn -B -Pdev clean verify` and check JaCoCo coverage.

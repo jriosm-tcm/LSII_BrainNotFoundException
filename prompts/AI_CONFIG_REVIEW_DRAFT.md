@@ -23,3 +23,6 @@ User instruction: “VALE, SIGUIENTE”, referring to the previously proposed pr
 
 ## Follow-up — delivery report review
 User instruction: “vale, hazlo”, referring to completing DELIVERY.md. Compare the latest audited Alexis and main revisions and their real CI logs against the course MVP and submission template. Record the roster from existing Sprint 1 presentation material without inventing full names, emails, presentation dates, approvals or task links. Distinguish tested fixtures from actual team media, retain the deadline warning, and update the test documentation. Do not modify application functionality, main, or history. Approval and task link remain unverified.
+
+## Follow-up — Gitflow audit and transition preparation
+User instruction: “vale, siguiente”, referring to the prior plan to review Gitflow. Inspect the professor's Gitflow/Pull Requests slides, actual branches, merge settings, rulesets and PR review evidence. Initialize develop at the unchanged main commit, prepare CI triggers and a pull request template on Alexis, update the delivery and shared guidance, and document settings requiring admin permission. Do not open or merge a PR, modify main, delete contributor branches, change approvals, rewrite history or claim historical compliance. Team approval and actual task link remain unverified.

@@ -173,8 +173,8 @@ Optional improvements are not MVP requirements. Features not implemented must no
 | Feature | Done | Comments / evidence |
 |---|:---:|---|
 | Sprint demos, daily sync, refinement, planning, retrospective | ⚠️ | Team needs to attach/link truthful evidence of ceremonies and presentations for each sprint; do not invent them. |
-| Gitflow or similar branching strategy | ⚠️ | Team branches and PR-based merges exist. The agreed branching strategy and any required develop/squash process must be checked against course guidance; full Gitflow is not evidenced. |
-| Pull request approvals, protections and Copilot review | ⚠️ | GitHub shows merged PRs, but approval of the latest push, enabled branch rulesets and resolution of all Copilot comments have **not** been independently verified. Team should verify these requirements. |
+| Gitflow or similar branching strategy | ⚠️ | develop initialized from main on 9 December; [Gitflow audit](docs/GITFLOW.md) documents the professor's model, CI targets and proposed PR template. Historical task PRs went directly to main. Actual integration and protected workflow remain pending. |
+| Pull request approvals, protections and Copilot review | ⚠️ | GitHub reported branches unprotected, no repository rulesets, all merge methods enabled, no automatic branch deletion; PR #1 has approval records, #2/#3 have none returned. Copilot review and latest-push approval remain unverified. Owner/admin configuration required. |
 | Project board and task backlog | ✅ | GitHub Projects board used; acceptance criteria/stories tracked in [REQUIREMENT.md](REQUIREMENT.md). [Board](https://github.com/users/scruztcm/projects/2) (team to verify visibility). |
 | Confluence or alternative documentation | ⚠️ | Markdown docs exist; no separate Confluence workspace confirmed. |
 | Slack or equivalent team communications | ⚠️ | Team must confirm evidence and platform if it wants to claim this improvement. |
@@ -213,7 +213,9 @@ The historical prompt filenames sprint-5 and sprint-6 are implementation records
 - [x] External VideoGrabber-style fixture import and playback-media serving validated in Alexis CI.
 - [ ] Confirm actual team sample MP4s/JSON/WebP can be loaded and played on the delivery machine.
 - [ ] Attach actual links to Sprint 1–4 demos/reviews and verify team Agile evidence; Sprint 1 presentation material has been located but not uploaded.
-- [ ] Confirm PR approval/protection/Copilot reviews and shared AI prompt approval/traceability.
+- [x] Created develop from the existing main revision and prepared Gitflow documentation, CI targets and PR template on Alexis (post-deadline).
+- [ ] Owner enables branch rulesets, squash-only merges, required reviews/checks, Copilot review and safe deletion of short-lived branches.
+- [ ] Confirm actual PR approvals and Copilot review resolution; shared AI prompt approval/traceability remain pending.
 - [ ] Confirm the GitHub repository link was **emailed to the professor** by the **8 December 2026** deadline. No email delivery is claimed here.
 - [ ] Merge any newer `Alexis`-only documentation into `main` using team-approved PR **only if allowed by the course deadline**. Do not claim later commits will be evaluated.
 

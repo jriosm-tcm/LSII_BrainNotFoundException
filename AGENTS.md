@@ -48,7 +48,7 @@ CI: .github/workflows/main.yml validates tracked-file hygiene, build, lint, Jest
 ## Engineering and review
 
 - Follow existing Java/TypeScript naming, styles and package layout; avoid unnecessary dependencies and unrelated refactors. Write behavior-based regression tests for fixes and update corresponding API/architecture docs.
-- Preserve branch boundaries: work in the authorized development branch only. No direct writes to main, force pushes, history rewrites, merges, tags or PR approvals without explicit authorization and required team review.
+- Preserve branch boundaries: work in the authorized short-lived task/feature branch based on develop for new tasks; the existing Alexis branch is a migration source until approved. Follow [Gitflow](docs/GITFLOW.md): task/feature PRs into develop, release/hotfix via reviewed PRs into main and develop. No direct writes to main/develop, force pushes, history rewrites, merges, tags or PR approvals without explicit authorization and required team review.
 - Use Conventional Commits; every contribution references its real task. Every AI-assisted commit clearly identifies AI use and the actual preserved prompt path and task reference. Never invent issue numbers or claim missing approvals.
 - Use an already approved prompt when available; otherwise propose the prompt for review before using it. See [prompts/README.md](prompts/README.md). Historical unapproved records are evidence of usage, not proof of approval.
 - Before a PR, verify required CI checks, describe changes and tests, request at least one other team member's approval, and resolve Copilot review comments. Check branch protection and the agreed branching strategy with the team.
