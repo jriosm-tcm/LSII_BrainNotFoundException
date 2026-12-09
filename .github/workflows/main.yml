@@ -65,6 +65,32 @@ jobs:
       - name: Backend tests + JaCoCo coverage gate (>50%)
         working-directory: backend
         run: mvn -B -Pdev clean verify
+      - name: Report backend coverage by class
+        if: always()
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+          report = Path("backend/target/site/jacoco/jacoco.xml")
+          if not report.is_file():
+              print("JaCoCo report not generated")
+          else:
+              root = ET.parse(report).getroot()
+              def summary(node):
+                  fields = []
+                  for counter in node.findall("counter"):
+                      if counter.attrib["type"] not in ("LINE", "BRANCH", "INSTRUCTION"):
+                          continue
+                      covered = int(counter.attrib["covered"])
+                      missed = int(counter.attrib["missed"])
+                      total = covered + missed
+                      if total:
+                          fields.append(f'{counter.attrib["type"]} {100 * covered / total:.2f}% ({covered}/{total})')
+                  return ", ".join(fields)
+              print("BACKEND COVERAGE TOTAL:", summary(root))
+              for node in root.findall(".//class"):
+                  print("BACKEND COVERAGE CLASS:", node.attrib["name"].split("/")[-1], summary(node))
+          PY
       - name: Upload frontend coverage report
         if: always()
         uses: actions/upload-artifact@v4

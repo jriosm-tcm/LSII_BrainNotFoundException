@@ -61,7 +61,7 @@ it('generates a preview, publishes the video and uploads its thumbnail', async (
   fireEvent.click(capture);
   expect(await screen.findByText(/Thumbnail generated from the video/)).toBeInTheDocument();
   expect(generateThumbnail).toHaveBeenCalledWith(video);
-  expect(screen.getByAltText('Video thumbnail preview')).toHaveAttribute('src', 'blob:preview');
+  expect(await screen.findByAltText('Video thumbnail preview')).toHaveAttribute('src', 'blob:preview');
   publish();
   expect(await screen.findByRole('heading', { name: 'My uploads' })).toBeInTheDocument();
   expect(uploadVideoThumbnail).toHaveBeenCalledWith('7', thumbnail);
