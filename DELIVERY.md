@@ -1,12 +1,28 @@
 # Delivery of BrainNotFoundException — ProTube
 
-> **Status reviewed: 9 December 2026 (Alexis).** This report distinguishes historical main evidence from post-deadline Alexis validation. `main` is the delivery branch; changes made after the deadline may not be evaluated. ✅ = implemented/evidenced, ⚠️ = implemented or planned but missing team confirmation or evidence, ❌ = not claimed.
+> **Status reviewed: 9 December 2026 — branch Alexis.** This report documents the tested development branch, not the submitted main revision. The official delivery deadline was 8 December 2026; late commits are ignored under the stated course rules. ✅ = implemented/evidenced on Alexis, ⚠️ = partial or missing confirmation, ❌ = not claimed.
+
+## Revision and delivery scope
+
+| Revision | Validation | Scope |
+|---|---|---|
+| [main — 63be74511522](https://github.com/jriosm-tcm/LSII_BrainNotFoundException/commit/63be745115225f0f55326567387dfebcb24d7ad2) | [Full validation](https://github.com/jriosm-tcm/LSII_BrainNotFoundException/actions/runs/47389861540), [CI](https://github.com/jriosm-tcm/LSII_BrainNotFoundException/actions/runs/47389861590), 4 December | Current delivery branch as inspected 9 December. No Redux dependencies; Compose still uses the older POSTGRES_PASSWORD / PROTUBE_STORE_DIR configuration. |
+| [Alexis — 684813fafe62](https://github.com/jriosm-tcm/LSII_BrainNotFoundException/commit/684813fafe628f9e1258c8c19e58fdced4562852) | [Full validation](https://github.com/jriosm-tcm/LSII_BrainNotFoundException/actions/runs/48284301481), [CI](https://github.com/jriosm-tcm/LSII_BrainNotFoundException/actions/runs/48284301513), 9 December | Tested development revision: Redux, portable store, course DB variables, repository hygiene, updated AI guidance and traceability. |
+
+At the inspected snapshot Alexis was 30 commits ahead and 1 behind main. These are divergence counts, not individual contribution counts. [Compare branches](https://github.com/jriosm-tcm/LSII_BrainNotFoundException/compare/main...Alexis). No merge or late submission is authorized by this report. Recheck CI on any newer commit.
 
 ## Team
 
-- Project: **BrainNotFoundException / ProTube**.
-- Development branches include [`Alexis`](https://github.com/jriosm-tcm/LSII_BrainNotFoundException/tree/Alexis), `Joan` and `Marti`. Branch names alone are **not** a substitute for the roster.
-- **Team action required:** insert each member's confirmed full name and institutional email before submission; do not use placeholder identities.
+- Project: **BrainNotFoundException / ProTube** (Software Lab II, 103411, 2026/27).
+- Team names as recorded in the existing Sprint 1 presentation, pending verification of full official names and institutional email addresses:
+
+| Member | Institutional email |
+|---|---|
+| Alexis Cruz | Pending confirmation |
+| Joan Rios | Pending confirmation |
+| Martí Bardaji | Pending confirmation |
+
+The source presentation is `ProTube_Sprint_1_Review_English_Sin_Diapositiva_5.pptx` (existing team material outside this repository). Do not infer email addresses from GitHub usernames. Development branches: Alexis, Joan and Marti.
 
 ## Frontend stack — React + Redux
 
@@ -19,20 +35,20 @@ The upload draft's MP4/WebP `File` objects deliberately remain in local React st
 | Feature | Done | Comments / evidence |
 |---|:---:|---|
 | Authentication (registration, login, logout) | ✅ | Spring Security, BCrypt, authenticated cookie sessions, CSRF protection, registration/login/logout flows. A signed-in user can reload the page without losing the current route or immediately being signed out while the session is valid. |
-| View list of videos (including `videoGrabber`) | ⚠️ | Video catalog, thumbnails and legacy videoGrabber JSON-to-PostgreSQL import are implemented. The team must provide actual sample MP4/JSON files and confirm that imported videos play in the delivery environment. |
+| View list of videos (including `videoGrabber`) | ✅ | Catalog, thumbnails and numbered JSON-to-PostgreSQL import verified with an external VideoGrabber-style fixture in the 9 December CI run. Actual team sample media and delivery-machine playback remain a separate manual check. |
 | Persistence using a real database (not H2/in memory) | ✅ | PostgreSQL 16 in Compose with persistent `pgdata` volume; production Spring profile uses PostgreSQL. H2 is used only in development/tests. |
 | Upload videos for authenticated users | ✅ | Authenticated upload API, MP4 file storage and metadata persistence; optional custom WebP thumbnail or thumbnail generated from an MP4 frame in the browser. |
 | Analytics for authenticated users | ✅ | Creator Studio displays video views, 28-day views, daily view history and comments for owned videos. |
 | Play a video and show information | ✅ | Watch page shows MP4, title, creator, description, tags, category, comment threads and recommendations beside the player. A video requires its associated MP4 to exist in the active video store. |
-| Sprint review/demo presentations | ⚠️ | The team must link or provide its actual sprint presentations and review evidence. Software alone cannot prove that ceremonies occurred. |
+| Sprint review/demo presentations | ⚠️ | Sprint 1 presentation located in existing team materials; actual presentation date, submission link and Sprint 2–4 evidence still require team confirmation. See sprint evidence below. |
 | Search engine (title, description, etc.) | ✅ | Server-side search and frontend search, including no-results state. |
 | Comments (replies, likes, etc.) | ✅ | Persistent comments, threaded replies and comment likes with backend/frontend tests. |
 | User profile (avatar, description, etc.) | ✅ | Private editable profile, public creator profile, username change with duplicate validation, avatar upload and biography. |
 | Video metadata editor | ✅ | Creator Studio editing of owned video title, description, tags, category and thumbnail with ownership checks. |
-| E2E tests (Cypress, Selenium, etc.) | ✅ | Playwright automated browser tests run against a disposable Docker-based application; latest verified [`main` E2E run](https://github.com/jriosm-tcm/LSII_BrainNotFoundException/actions/runs/47389861540) completed successfully on 4 December 2026. |
+| E2E tests (Cypress, Selenium, etc.) | ✅ | Playwright: 2/2 scenarios passed on a disposable Docker stack in [Alexis validation, 9 December](https://github.com/jriosm-tcm/LSII_BrainNotFoundException/actions/runs/48284301481). Scenarios include registration, upload, watch, search, comments/replies, ownership restrictions, empty search and unknown video. |
 | Containerized application delivery | ✅ | Docker Compose builds frontend (nginx), Spring Boot backend and PostgreSQL. Healthcheck is a basic TCP probe of backend port 8080; the frontend no longer waits for backend `service_healthy`. Docker startup, external-store import, database persistence and E2E passed on `Alexis` on 9 December (see evidence below). Actual delivery-machine media still require verification. |
-| CI validation (GitHub Actions) | ✅ | Build, ESLint, Jest, JUnit, JaCoCo, database persistence restart check and Playwright E2E. [Validation](https://github.com/jriosm-tcm/LSII_BrainNotFoundException/actions/runs/47389861540) and [CI](https://github.com/jriosm-tcm/LSII_BrainNotFoundException/actions/runs/47389861590) on `main` succeeded on 4 December 2026. |
-| **More than 50% test coverage** | ✅ | Frontend: 83.08% lines, 79.80% statements, 74.79% functions, 64.67% branches; **70/70 Jest** tests passed. Backend: **66/66 JUnit** tests passed and JaCoCo reported all configured coverage checks met. Report is based on the verified 4 December `main` build. |
+| CI validation (GitHub Actions) | ✅ | Latest audited Alexis revision passed [both validation jobs](https://github.com/jriosm-tcm/LSII_BrainNotFoundException/actions/runs/48284301481) and [additional CI](https://github.com/jriosm-tcm/LSII_BrainNotFoundException/actions/runs/48284301513) on 9 December, including tracked-file hygiene, build, lint, tests and Docker. |
+| **More than 50% test coverage** | ✅ | Latest audited Alexis run: 76/76 Jest tests across 13 suites, 70/70 JUnit tests, all configured coverage gates passed. Exact current percentages must be read from coverage artifacts; 4 December main percentages are historical, not current measurements. |
 
 ### Environment variables configuration
 
@@ -42,8 +58,9 @@ The upload draft's MP4/WebP `File` objects deliberately remain in local React st
 | ENV_PROTUBE_DB_PASS | Required PostgreSQL password (course variable) |
 | ENV_PROTUBE_STORE_DIR | Host folder with sample MP4/JSON/WebP files; defaults to ./store |
 | ENV_PROTUBE_DB_HOST | db inside Compose |
-| ENV_PROTUBE_DB | protube |
-| SPRING_PROFILES_ACTIVE | prod (PostgreSQL) |
+| ENV_PROTUBE_DB | protube (set internally by Compose) |
+| SPRING_PROFILES_ACTIVE | prod (PostgreSQL; set internally) |
+| ENV_PROTUBE_GOOGLE_CLIENT_ID / ENV_PROTUBE_GOOGLE_CLIENT_SECRET | OAuth configuration only if implemented; Compose provides unused placeholders, no actual credentials required |
 
 The backend retains support for legacy ENV_PROTUBE_DB_PWD for direct execution. Never commit actual credentials.
 
@@ -89,11 +106,22 @@ docker compose exec backend sh -c 'ls -lah "$ENV_PROTUBE_STORE_DIR"'
 curl --fail http://localhost:8080/api/videos
 ```
 
-On startup, numbered JSON records with matching MP4s are imported into PostgreSQL when the ID is new. Existing database edits take precedence and JSON files remain unchanged. Uploaded media and avatars use the mounted store; video metadata remains in PostgreSQL. Verify the sample title, thumbnail and playback, then restart the backend to verify persistence. CI now generates a disposable external-store fixture and uses a non-default database user. Fresh CI and instructor-machine validation are still required.
-
-The updated Docker configuration is pending fresh CI and instructor-machine validation. Historical results below do not verify these changes. The update is after the documented 8 December deadline.
+On startup, numbered JSON records with matching MP4s are imported into PostgreSQL when the ID is new. Existing database edits take precedence and JSON files remain unchanged. Uploaded media and avatars use the mounted store; video metadata remains in PostgreSQL. Verify the sample title, thumbnail and playback, then restart the backend to verify persistence. CI now generates a disposable external-store fixture and uses a non-default database user. The audited 9 December Alexis run verified the fixture metadata and exact MP4/WebP bytes through HTTP, and verified registered-user persistence after DB/backend restart. Only the actual team video files and instructor-machine check remain unverified. These results postdate the official deadline.
 
 ### Testing and CI evidence
+
+Latest audited development revision: [684813fafe62](https://github.com/jriosm-tcm/LSII_BrainNotFoundException/commit/684813fafe628f9e1258c8c19e58fdced4562852), 9 December.
+
+| Check | Result |
+|---|---|
+| Frontend Jest | 76/76 tests; 13/13 suites |
+| Backend JUnit | 70/70 tests; zero failures, errors or skips |
+| Playwright Chromium | 2/2 scenarios |
+| Coverage | All configured gates passed: Jest 73% statements, 60% branches, 62% functions, 75% lines; JaCoCo configured minimums 51%. |
+| Docker / data integrity | Course variables, default relative store, external fixture import/media and restart persistence passed |
+| Repository hygiene, build and lint | Passed |
+
+**Total: 148 passed test cases across the three suites** (76 + 70 + 2, without double-counting the separate CI workflow). [Validation and artifacts](https://github.com/jriosm-tcm/LSII_BrainNotFoundException/actions/runs/48284301481) · [Additional CI](https://github.com/jriosm-tcm/LSII_BrainNotFoundException/actions/runs/48284301513). Exact new coverage percentages are not inferred from passing gates; consult the uploaded Jest and JaCoCo reports.
 
 - **[Successful Alexis security/hygiene validation, 9 December](https://github.com/jriosm-tcm/LSII_BrainNotFoundException/actions/runs/48276440791)** — tracked-file hygiene, unit/coverage and Docker E2E passed; [additional CI](https://github.com/jriosm-tcm/LSII_BrainNotFoundException/actions/runs/48276440794) passed. This is branch evidence after the deadline.
 
@@ -130,7 +158,7 @@ Optional improvements are not MVP requirements. Features not implemented must no
 | Feature | Done | Comments |
 |---|:---:|---|
 | Quality tooling (ESLint, TypeScript, etc.) | ✅ | ESLint, TypeScript build, GitHub Actions CI and tests. Formatting warnings may still be present; successful lint does not mean zero warnings. |
-| More than 90% total coverage | ❌ | Not achieved in latest verified overall frontend measures; frontend line coverage 83.08%. Mandatory >50% gate **is** met. |
+| More than 90% total coverage | ❌ | Not demonstrated. Historical main frontend line coverage: 83.08%; latest Alexis mandatory >50% gates passed. |
 | External static storage (S3/Cloudinary) | ❌ | MP4/WebP stored in a mounted host directory or named Docker volume. |
 | Cache (Redis/Memcached) | ❌ | Not implemented. |
 | Design patterns | ✅ | Conventional Spring MVC/service/repository design and React component/context separation. No claim of formal advanced patterns beyond those used. |
@@ -145,13 +173,24 @@ Optional improvements are not MVP requirements. Features not implemented must no
 | Feature | Done | Comments / evidence |
 |---|:---:|---|
 | Sprint demos, daily sync, refinement, planning, retrospective | ⚠️ | Team needs to attach/link truthful evidence of ceremonies and presentations for each sprint; do not invent them. |
-| Gitflow or similar branching strategy | ✅ | Team branches (`Alexis`, `Joan`, `Marti`) and PR-based merges into `main`. This is Gitflow-like, **not** the complete tutorial model (no verified `develop`/`release`/`hotfix` process). See [merged PR #3](https://github.com/jriosm-tcm/LSII_BrainNotFoundException/pull/3). |
+| Gitflow or similar branching strategy | ⚠️ | Team branches and PR-based merges exist. The agreed branching strategy and any required develop/squash process must be checked against course guidance; full Gitflow is not evidenced. |
 | Pull request approvals, protections and Copilot review | ⚠️ | GitHub shows merged PRs, but approval of the latest push, enabled branch rulesets and resolution of all Copilot comments have **not** been independently verified. Team should verify these requirements. |
 | Project board and task backlog | ✅ | GitHub Projects board used; acceptance criteria/stories tracked in [REQUIREMENT.md](REQUIREMENT.md). [Board](https://github.com/users/scruztcm/projects/2) (team to verify visibility). |
 | Confluence or alternative documentation | ⚠️ | Markdown docs exist; no separate Confluence workspace confirmed. |
 | Slack or equivalent team communications | ⚠️ | Team must confirm evidence and platform if it wants to claim this improvement. |
 | Miro diagrams | ❌ | Not verified. |
 | Figma mockups | ❌ | Not verified. |
+
+### Sprint evidence
+
+| Official sprint | Evidence available | Still needed |
+|---|---|---|
+| Sprint 1 | Existing presentation file (team names and planned tasks) | Confirm actual presentation and shareable link |
+| Sprint 2 | Not verified | Actual review/demo link and results |
+| Sprint 3 | Not verified | Actual review/demo link and results |
+| Sprint 4 | Not verified | Actual review/demo link and results |
+
+The historical prompt filenames sprint-5 and sprint-6 are implementation records, not evidence of additional official sprint ceremonies. For each actual sprint, provide the committed/completed tasks, product demo, what went well, problems and next steps, as required by README.
 
 ### AI traceability
 
@@ -170,9 +209,10 @@ Optional improvements are not MVP requirements. Features not implemented must no
 - [x] Password and developer-local paths removed from the tracked IntelliJ `Production.run.xml` in the integrated source.
 - [x] Generated H2 database removed from the current `Alexis` tree; local data and private environment files ignored. CI hygiene guard passed in the 9 December [validation](https://github.com/jriosm-tcm/LSII_BrainNotFoundException/actions/runs/48276440791).
 - [ ] **Confirm the previously exposed PostgreSQL password was rotated** wherever it was used; a historical commit still contains it. Review history remediation with repository owners; no history rewrite or rotation performed.
-- [ ] Add full names and university emails of **all** team members.
-- [ ] Confirm videoGrabber sample MP4s/JSON can be loaded and played in the delivery environment.
-- [ ] Attach actual links to sprint demos/reviews and verify team Agile evidence.
+- [ ] Verify the three names against the official roster and add confirmed university emails.
+- [x] External VideoGrabber-style fixture import and playback-media serving validated in Alexis CI.
+- [ ] Confirm actual team sample MP4s/JSON/WebP can be loaded and played on the delivery machine.
+- [ ] Attach actual links to Sprint 1–4 demos/reviews and verify team Agile evidence; Sprint 1 presentation material has been located but not uploaded.
 - [ ] Confirm PR approval/protection/Copilot reviews and shared AI prompt approval/traceability.
 - [ ] Confirm the GitHub repository link was **emailed to the professor** by the **8 December 2026** deadline. No email delivery is claimed here.
 - [ ] Merge any newer `Alexis`-only documentation into `main` using team-approved PR **only if allowed by the course deadline**. Do not claim later commits will be evaluated.

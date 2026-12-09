@@ -20,3 +20,6 @@ Inspect the current Alexis source, configuration, CI, README and REQUIREMENT. Cr
 
 ## Follow-up — traceability audit
 User instruction: “VALE, SIGUIENTE”, referring to the previously proposed prompt review. Inspect existing prompt records and reachable commit messages, preserve historical content, add an evidence-based index and list missing references, clarify approval versus historical usage, and update the template and delivery notes. Do not invent task IDs, approve prompts on behalf of the team, or modify history. See docs/AI_TRACEABILITY.md. This is a retrospective record, not prior team approval.
+
+## Follow-up — delivery report review
+User instruction: “vale, hazlo”, referring to completing DELIVERY.md. Compare the latest audited Alexis and main revisions and their real CI logs against the course MVP and submission template. Record the roster from existing Sprint 1 presentation material without inventing full names, emails, presentation dates, approvals or task links. Distinguish tested fixtures from actual team media, retain the deadline warning, and update the test documentation. Do not modify application functionality, main, or history. Approval and task link remain unverified.
