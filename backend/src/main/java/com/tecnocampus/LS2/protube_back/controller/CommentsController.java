@@ -96,7 +96,11 @@ public class CommentsController {
 
     @GetMapping
     public List<PublicComment> list(@PathVariable String videoId) {
-        return comments.findByVideoIdOrderByCreatedAtAsc(videoId).stream().map(this::published).toList();
+        var records = comments.findByVideoIdOrderByCreatedAtAsc(videoId);
+        var handles = identities.handlesFor(records.stream().map(VideoComment::getAuthor).toList());
+        return records.stream().map(comment -> new PublicComment(comment.getId(),
+                handles.getOrDefault(comment.getAuthor(), "Legacy creator"), comment.getContent(),
+                comment.getCreatedAt(), comment.getParentId())).toList();
     }
     @PostMapping
     public ResponseEntity<?> create(@PathVariable String videoId, @Valid @RequestBody CommentInput input,

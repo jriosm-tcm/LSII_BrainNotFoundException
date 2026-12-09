@@ -40,7 +40,7 @@ class VideosControllerTest {
         Map<String, Object> internal = Map.of("id", "7", "title", "Tutorial",
                 "channel", "real@example.com");
         when(videoService.getVideos()).thenReturn(List.of(internal));
-        when(identities.handleFor("real@example.com")).thenReturn("creator_123");
+        when(identities.handlesFor(List.of("real@example.com"))).thenReturn(Map.of("real@example.com", "creator_123"));
 
         List<Map<String, Object>> output = videosController.getVideos().getBody();
         assertEquals("creator_123", output.get(0).get("channel"));
@@ -55,7 +55,7 @@ class VideosControllerTest {
         when(authentication.getName()).thenReturn("real@example.com");
         when(videoService.getVideosByOwner("real@example.com")).thenReturn(
                 List.of(Map.of("id", "7", "channel", "real@example.com")));
-        when(identities.handleFor("real@example.com")).thenReturn("creator_123");
+        when(identities.handlesFor(List.of("real@example.com"))).thenReturn(Map.of("real@example.com", "creator_123"));
 
         var response = videosController.myVideos(authentication);
         assertEquals("creator_123", response.getBody().get(0).get("channel"));

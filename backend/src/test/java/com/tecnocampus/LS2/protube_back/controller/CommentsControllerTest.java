@@ -105,6 +105,7 @@ class CommentsControllerTest {
     void publicCommentListsMaskEmailAddresses() {
         when(comments.findByVideoIdOrderByCreatedAtAsc("7")).thenReturn(
                 List.of(new VideoComment("7", "creator@example.com", "Hello")));
+        when(identities.handlesFor(List.of("creator@example.com"))).thenReturn(Map.of("creator@example.com", "creator-1"));
         var output = controller.list("7");
         assertEquals("creator-1", output.get(0).author());
         assertFalse(output.get(0).toString().contains("@example.com"));
