@@ -31,8 +31,8 @@ services:
       ENV_PROTUBE_GOOGLE_CLIENT_SECRET: unused
       SPRING_JPA_HIBERNATE_DDL_AUTO: update
     volumes:
-      # Host directory if supplied; otherwise preserve the existing named volume.
-      - "${ENV_PROTUBE_STORE_DIR:-videos}:/data/videos"
+      # Portable host directory by default; explicit 'videos' selects the legacy named volume.
+      - "${ENV_PROTUBE_STORE_DIR:-./store}:/data/videos"
     depends_on:
       db:
         condition: service_healthy

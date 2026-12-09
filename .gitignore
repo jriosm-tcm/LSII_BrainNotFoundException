@@ -11,3 +11,6 @@ data/*.mv.db
 data/*.trace.db
 **/*.mv.db
 **/*.trace.db
+
+# Local videoGrabber content, uploaded media and avatars
+/store/

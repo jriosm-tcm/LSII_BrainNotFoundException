@@ -30,7 +30,7 @@ Do not infer that the threshold was reached until reports from a real CI run or 
 
 **Warning: Playwright creates real accounts, uploads real MP4 files and posts comments. Do not run it against an existing ProTube instance with personal or project data.**
 
-CI provisions a fresh Docker Compose database and an isolated external video directory on an ephemeral GitHub-hosted runner. It uses the course variables and checks a numbered videoGrabber-style fixture through the API and media routes. The Playwright configuration refuses to run unless `E2E_ALLOW_WRITE=1` is explicitly supplied.
+CI provisions a fresh Docker Compose database and an isolated external video directory on an ephemeral GitHub-hosted runner. It verifies the default ./store bind mount, then uses the course variables to override the directory and checks a numbered videoGrabber-style fixture through the API and media routes. The Playwright configuration refuses to run unless `E2E_ALLOW_WRITE=1` is explicitly supplied.
 
 For a separate disposable instance at port 8080 with new volumes and Docker running, never use your real video directory:
 

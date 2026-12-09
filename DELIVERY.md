@@ -40,7 +40,7 @@ The upload draft's MP4/WebP `File` objects deliberately remain in local React st
 |---|---|
 | ENV_PROTUBE_DB_USER | PostgreSQL username; defaults to protube |
 | ENV_PROTUBE_DB_PASS | PostgreSQL password; legacy POSTGRES_PASSWORD fallback |
-| ENV_PROTUBE_STORE_DIR | Host folder with sample MP4/JSON/WebP files; optional named-volume fallback |
+| ENV_PROTUBE_STORE_DIR | Host folder with sample MP4/JSON/WebP files; defaults to ./store |
 | ENV_PROTUBE_DB_HOST | db inside Compose |
 | ENV_PROTUBE_DB | protube |
 | SPRING_PROFILES_ACTIVE | prod (PostgreSQL) |
@@ -56,7 +56,7 @@ Set the course variables directly in your shell; a .env file is not required if 
 ```bash
 export ENV_PROTUBE_DB_USER=protube
 export ENV_PROTUBE_DB_PASS='your-local-password'
-export ENV_PROTUBE_STORE_DIR=/absolute/path/to/store
+export ENV_PROTUBE_STORE_DIR=./store
 docker compose config --quiet
 docker compose up --build -d
 docker compose ps
@@ -67,19 +67,19 @@ PowerShell:
 ```powershell
 $env:ENV_PROTUBE_DB_USER = "protube"
 $env:ENV_PROTUBE_DB_PASS = "your-local-password"
-$env:ENV_PROTUBE_STORE_DIR = "C:/path/to/store"
+$env:ENV_PROTUBE_STORE_DIR = "./store"
 docker compose config --quiet
 docker compose up --build -d
 docker compose ps
 ```
 
-Alternatively copy .env.example to an untracked .env. DB user defaults to protube; legacy POSTGRES_PASSWORD is accepted when ENV_PROTUBE_DB_PASS is absent. The store is optional: if unset, Compose retains the named videos volume. For a host directory, use an absolute path or a relative path starting with ./ (not a bare folder name). The directory is mounted read/write at /data/videos, the backend's internal store path. It must be accessible to Docker Desktop.
+Alternatively copy .env.example to an untracked .env. DB user defaults to protube; legacy POSTGRES_PASSWORD is accepted when ENV_PROTUBE_DB_PASS is absent. The store variable is optional: if unset or empty, Compose mounts ./store relative to the project root. Put the existing videoGrabber files there before starting. The explicit variable can select a different absolute or ./relative host directory. The directory is mounted read/write at /data/videos, the backend's internal store path. It must be accessible to Docker Desktop.
 
 Open http://localhost:8080. Nginx serves React and proxies API and media to Spring Boot. PostgreSQL uses db:5432 internally and is published on loopback port 5433 for local development.
 
 #### Safe upgrades
 
-Existing pgdata volumes retain their original roles and passwords. Use their current credentials or deliberately migrate them after a backup; environment changes do not reinitialize them. Switching to an external store does not copy files from the original named videos volume. Back up the database, named volume and external directory before migrating; do not mix unrelated catalog IDs. Unsetting the store variable restores the original named volume. Use a copy of irreplaceable sample content. Never run videoGrabber --recreate on a live store or docker compose down -v on important data.
+Existing pgdata volumes retain their original roles and passwords. Use their current credentials or deliberately migrate them after a backup; environment changes do not reinitialize them. Switching to an external store does not copy files from the original named videos volume. Back up the database, named volume and external directory before migrating; do not mix unrelated catalog IDs. To restore access to the original named volume, explicitly set ENV_PROTUBE_STORE_DIR=videos and recreate the backend with docker compose up -d. Unsetting the variable now selects ./store instead. No files are automatically copied or deleted. Use a copy of irreplaceable sample content. Never run videoGrabber --recreate on a live store or docker compose down -v on important data.
 
 #### Verify the import
 

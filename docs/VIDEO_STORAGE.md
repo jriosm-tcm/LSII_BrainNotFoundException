@@ -1,10 +1,10 @@
 # Video storage and sample-video setup
 
-Provide ENV_PROTUBE_STORE_DIR as the actual host folder containing the numbered videoGrabber triples (e.g. 42.mp4, 42.json, 42.webp). There is no need to redownload them. For direct IntelliJ execution the variable is the actual host path. In Docker it is mounted at /data/videos. See [Docker setup](DOCKER.md) for Windows and Bash commands.
+By default Docker Compose uses ./store in the project root. Place the existing numbered videoGrabber triples (e.g. 42.mp4, 42.json, 42.webp) in this folder, or set ENV_PROTUBE_STORE_DIR to another host folder. There is no need to redownload them. For direct IntelliJ execution the variable is the actual host path. In Docker it is mounted at /data/videos. See [Docker setup](DOCKER.md) for Windows and Bash commands.
 
 ## Safe upgrades
 
-Existing pgdata volumes retain their original roles and passwords. Use their current credentials or deliberately migrate them after a backup; environment changes do not reinitialize them. Switching to an external store does not copy files from the original named videos volume. Back up the database, named volume and external directory before migrating; do not mix unrelated catalog IDs. Unsetting the store variable restores the original named volume. Use a copy of irreplaceable sample content. Never run videoGrabber --recreate on a live store or docker compose down -v on important data.
+Existing pgdata volumes retain their original roles and passwords. Use their current credentials or deliberately migrate them after a backup; environment changes do not reinitialize them. Switching to an external store does not copy files from the original named videos volume. Back up the database, named volume and external directory before migrating; do not mix unrelated catalog IDs. To restore access to the original named volume, explicitly set ENV_PROTUBE_STORE_DIR=videos and recreate the backend with docker compose up -d. Unsetting the variable now selects ./store instead. No files are automatically copied or deleted. Use a copy of irreplaceable sample content. Never run videoGrabber --recreate on a live store or docker compose down -v on important data.
 
 ## Verify the import
 

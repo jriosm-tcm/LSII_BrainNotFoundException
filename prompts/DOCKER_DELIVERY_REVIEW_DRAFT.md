@@ -7,3 +7,6 @@ Fix point 2 of the supplied Claude review: honor ENV_PROTUBE_DB_USER, ENV_PROTUB
 
 ## Validation
 Test a disposable external store and non-default user, verify imported JSON metadata and exact MP4/WebP bytes through HTTP, retain existing database and E2E checks. Do not claim a green run until verified.
+
+## Follow-up user instruction
+Use the portable Compose default `${ENV_PROTUBE_STORE_DIR:-./store}` rather than a developer-specific absolute path or an empty named volume. Keep the existing named volume accessible by explicit opt-in, document the storage switch, ignore local store content in Git, and validate both default and overridden paths in CI.

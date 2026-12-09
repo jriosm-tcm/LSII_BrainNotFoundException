@@ -76,6 +76,7 @@ jobs:
         run: |
           export ENV_PROTUBE_DB_USER=ci_protube
           export ENV_PROTUBE_DB_PASS=ci-only-isolated-db-password
+          ENV_PROTUBE_STORE_DIR= docker compose -f docker-compose.yml config --format json | node -e 'const fs = require("fs"); const path = require("path"); const config = JSON.parse(fs.readFileSync(0, "utf8")); const mount = config.services.backend.volumes.find(v => v.target === "/data/videos"); if (!mount || mount.type !== "bind" || path.resolve(mount.source) !== path.resolve("store")) throw new Error("Expected default ./store bind mount");'
           export ENV_PROTUBE_STORE_DIR="$RUNNER_TEMP/protube-video-store"
           printf "%s\n" "ENV_PROTUBE_DB_USER=$ENV_PROTUBE_DB_USER" "ENV_PROTUBE_DB_PASS=$ENV_PROTUBE_DB_PASS" "ENV_PROTUBE_STORE_DIR=$ENV_PROTUBE_STORE_DIR" >> "$GITHUB_ENV"
           mkdir -p "$ENV_PROTUBE_STORE_DIR"
@@ -155,7 +156,7 @@ jobs:
       - name: Install Chromium browser
         working-directory: e2e
         run: npx playwright install --with-deps chromium
-      - name: Run E2E against disposable PostgreSQL + videos volume
+      - name: Run E2E against disposable PostgreSQL + video store
         working-directory: e2e
         env:
           CI: 'true'
