@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-test('Swagger UI loads the real OpenAPI contract through nginx', async ({ page }) => {
+test('Swagger UI loads the real OpenAPI contract from the Spring Boot application', async ({ page }) => {
   const response = await page.request.get('/v3/api-docs');
   expect(response.ok()).toBeTruthy();
   const spec = await response.json();

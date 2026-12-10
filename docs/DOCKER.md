@@ -28,9 +28,11 @@ docker compose ps
 
 Alternatively copy .env.example to an untracked .env. DB user defaults to protube; ENV_PROTUBE_DB_PASS is required. If migrating an old .env, rename POSTGRES_PASSWORD to ENV_PROTUBE_DB_PASS without changing its existing value. Compose itself maps the course variable to the PostgreSQL image's POSTGRES_PASSWORD. The store variable is optional: if unset or empty, Compose mounts ./store relative to the project root. Put the existing videoGrabber files there before starting. The explicit variable can select a different absolute or ./relative host directory. The directory is mounted read/write at /data/videos, the backend's internal store path. It must be accessible to Docker Desktop.
 
-Open http://localhost:8080. Nginx serves React and proxies API and media to Spring Boot. PostgreSQL uses db:5432 internally and is published on loopback port 5433 for local development.
+Open http://localhost:8080. Spring Boot serves the React SPA from its executable JAR (Maven prod profile), API, media and Swagger on one origin; Compose starts only backend and db. No independent frontend/Nginx service is used. PostgreSQL uses db:5432 internally and is published on loopback port 5433 for local development.
 
 ## Safe upgrades
+
+If switching from the old three-container Compose, first run `docker compose down --remove-orphans` (without `-v`) in the same project directory. This removes the old Nginx container occupying port 8080 but preserves PostgreSQL volumes and external media. Then rebuild with `docker compose up --build -d`.
 
 Existing pgdata volumes retain their original roles and passwords. Use their current credentials or deliberately migrate them after a backup; environment changes do not reinitialize them. Switching to an external store does not copy files from the original named videos volume. Back up the database, named volume and external directory before migrating; do not mix unrelated catalog IDs. To restore access to the original named volume, explicitly set ENV_PROTUBE_STORE_DIR=videos and recreate the backend with docker compose up -d. Unsetting the variable now selects ./store instead. No files are automatically copied or deleted. Use a copy of irreplaceable sample content. Never run videoGrabber --recreate on a live store or docker compose down -v on important data.
 
