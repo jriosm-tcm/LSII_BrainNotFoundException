@@ -235,6 +235,6 @@ class AuthenticationFlowIntegrationTest {
         int count = 0;
         for (var item : paths) for (String method : java.util.List.of("get", "post", "put", "delete", "patch"))
             if (item.has(method)) count++;
-        assertEquals(28, count);
+        assertEquals(36, count);
     }
 }
