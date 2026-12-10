@@ -6,6 +6,7 @@ import { login, register } from '../api/auth';
 import { useAuth } from '../auth/AuthContext';
 import { Brand } from '../components/Brand';
 import { LanguageSelector } from '../components/LanguageSelector';
+import { ThemeToggle } from '../components/ThemeToggle';
 import { useVideoState } from '../state/VideoStateContext';
 import { catalogPath } from '../utils/catalogPath';
 
@@ -49,10 +50,11 @@ export function AuthPage({ registerMode = false }: { registerMode?: boolean }) {
     <main className="auth-page">
       <header className="auth-topbar">
         <Brand resetSearch={false} />
-        <LanguageSelector />
-        <Link className="back-button" to={catalogPath(query)}>
-          ← {t('Back to videos')}
-        </Link>
+        <div className="auth-topbar-actions">
+          <LanguageSelector />
+          <ThemeToggle />
+          <Link className="back-button" to={catalogPath(query)}>← {t('Back to videos')}</Link>
+        </div>
       </header>
       <section className="auth-card" aria-label={registerMode ? 'Registration' : 'Login'}>
         <span className="eyebrow">{t("WELCOME TO PROTUBE")}</span>

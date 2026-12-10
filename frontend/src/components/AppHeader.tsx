@@ -6,6 +6,7 @@ import { useLogout } from '../hooks/useLogout';
 import { getEnv } from '../utils/Env';
 import { Brand } from './Brand';
 import { LanguageSelector } from './LanguageSelector';
+import { ThemeToggle } from './ThemeToggle';
 import { useVideoState } from '../state/VideoStateContext';
 
 export function AppHeader() {
@@ -50,6 +51,7 @@ export function AppHeader() {
       </div>
       <div className="header-actions">
         <LanguageSelector />
+        <ThemeToggle />
         {auth && (
           <span className="user-chip">
             {headerAvatar ? (

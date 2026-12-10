@@ -3,6 +3,7 @@ import { AuthProvider } from './auth/AuthProvider';
 import { AppRoutes } from './router/AppRoutes';
 import { VideoStateProvider } from './state/VideoStateProvider';
 import { LanguageProvider } from './i18n/LanguageProvider';
+import { ThemeProvider } from './theme/ThemeProvider';
 import './App.css';
 import './components/Engagement.css';
 
@@ -11,7 +12,11 @@ function App() {
     <BrowserRouter>
       <AuthProvider>
         <VideoStateProvider>
-          <LanguageProvider><AppRoutes /></LanguageProvider>
+          <ThemeProvider>
+            <LanguageProvider>
+              <AppRoutes />
+            </LanguageProvider>
+          </ThemeProvider>
         </VideoStateProvider>
       </AuthProvider>
     </BrowserRouter>

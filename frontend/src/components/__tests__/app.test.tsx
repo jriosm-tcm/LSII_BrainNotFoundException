@@ -84,17 +84,60 @@ describe('ProTube navigation and authentication (US-01, US-02, US-05)', () => {
     await screen.findByRole('link', { name: /My account/ });
   }
 
-  it('switches language and restores it on remount',async()=>{
-    const first=await renderApp();
-    fireEvent.change(screen.getByLabelText('Language'),{target:{value:'es'}});
-    expect(screen.getByRole('heading',{name:/Explorar vídeos/})).toBeInTheDocument();
-    expect(screen.getByRole('link',{name:'Inicio'})).toBeInTheDocument();
+  it('switches language and restores it on remount', async () => {
+    const first = await renderApp();
+    fireEvent.change(screen.getByLabelText('Language'), { target: { value: 'es' } });
+    expect(screen.getByRole('heading', { name: /Explorar vídeos/ })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Inicio' })).toBeInTheDocument();
     expect(document.documentElement.lang).toBe('es');
     first.unmount();
     await renderApp();
     expect(screen.getByLabelText('Language')).toHaveValue('es');
-    fireEvent.change(screen.getByLabelText('Language'),{target:{value:'ca'}});
-    expect(screen.getByRole('link',{name:'Inici'})).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Language'), { target: { value: 'ca' } });
+    expect(screen.getByRole('link', { name: 'Inici' })).toBeInTheDocument();
+  });
+
+  it('switches theme and restores the preference on remount and login', async () => {
+    const first = await renderApp();
+    const toggle = screen.getByRole('button', { name: 'Light theme' });
+    expect(toggle).toHaveAttribute('aria-pressed', 'false');
+    fireEvent.click(toggle);
+    expect(document.documentElement).toHaveAttribute('data-theme', 'light');
+    expect(window.localStorage.getItem('protube.theme')).toBe('light');
+    first.unmount();
+    window.history.replaceState({}, '', '/login');
+    await renderApp();
+    expect(screen.getByRole('button', { name: 'Light theme' })).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(screen.getByRole('button', { name: 'Light theme' }));
+    expect(document.documentElement).toHaveAttribute('data-theme', 'dark');
+  });
+
+  it('filters categories before pagination and preserves the query', async () => {
+    window.history.replaceState({}, '', '/?q=java&page=2');
+    jest.mocked(useAllVideos).mockReturnValue({
+      loading: 'success', message: '', value: Array.from({ length: 25 }, (_, i) => ({
+        ...video, id: String(i + 100), title: 'Filter video ' + i,
+        category: i < 13 ? 'Education' : 'Music',
+      })),
+    });
+    await renderApp();
+    fireEvent.change(screen.getByLabelText('Filter by category'), { target: { value: 'Music' } });
+    expect(window.location.search).toBe('?q=java&category=Music');
+    expect(screen.getByRole('button', { name: /Filter video 13/ })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Filter video 0 / })).not.toBeInTheDocument();
+    expect(screen.queryByRole('navigation', { name: 'Catalog pagination' })).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Filter by category'), { target: { value: '' } });
+    expect(window.location.search).toBe('?q=java');
+    expect(screen.getByRole('navigation', { name: 'Catalog pagination' })).toBeInTheDocument();
+  });
+
+  it('restores a category from a URL and can clear an unavailable category', async () => {
+    window.history.replaceState({}, '', '/?category=Missing');
+    await renderApp();
+    expect(screen.getByLabelText('Filter by category')).toHaveValue('Missing');
+    expect(screen.getByText(/No videos match this category/)).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Filter by category'), { target: { value: '' } });
+    expect(screen.getByRole('button', { name: /Video tutorial/ })).toBeInTheDocument();
   });
 
   it('restores a server session on a private-page refresh without showing login', async () => {

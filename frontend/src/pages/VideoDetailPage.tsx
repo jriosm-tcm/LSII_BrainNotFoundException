@@ -4,6 +4,7 @@ import { useAuth } from '../auth/AuthContext';
 import { VideoExtras } from '../components/VideoExtras';
 import { VideoRating } from '../components/VideoRating';
 import { SubscribeButton } from '../components/SubscribeButton';
+import { ShareVideoButton } from '../components/ShareVideoButton';
 import { usePlaybackProgress } from '../hooks/usePlaybackProgress';
 import { useLanguage } from '../i18n/LanguageContext';
 import { useAllVideos } from '../hooks/useAllVideos';
@@ -107,6 +108,7 @@ function WatchVideo({ id }: { id: string }) {
           onClick={() => toggleSaved('liked')}>{savedLists.liked ? t('♥ Liked') : t('♡ Like video')}</button>
         <button type="button" disabled={savingList} aria-pressed={savedLists['watch-later']}
           onClick={() => toggleSaved('watch-later')}>{savedLists['watch-later'] ? t('✓ Saved for later') : t('+ Watch later')}</button>
+        <ShareVideoButton videoId={video.id} />
       </div>
       {listMessage && <p role="status">{listMessage}</p>}
       <p className="watch-creator">
