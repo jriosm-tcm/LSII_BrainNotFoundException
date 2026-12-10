@@ -23,7 +23,7 @@ Prerequisite: Docker Engine with Docker Compose (or Docker Desktop). No local Ja
 | Variable | Required / default | Purpose |
 |---|---|---|
 | ENV_PROTUBE_DB_USER | Default: protube | PostgreSQL account |
-| ENV_PROTUBE_DB_PASS | Required | PostgreSQL password, chosen locally |
+| ENV_PROTUBE_DB_PASS | Default: protube | Local evaluation fallback; override with a strong password for other use |
 | ENV_PROTUBE_STORE_DIR | Default: ./store | Host directory containing MP4, JSON and WebP files |
 | ENV_PROTUBE_GOOGLE_ENABLED | Default: false | Enable optional Google OpenID Connect login |
 | ENV_PROTUBE_GOOGLE_CLIENT_ID | Only if Google login enabled | Google OAuth client ID |
@@ -32,7 +32,7 @@ Prerequisite: Docker Engine with Docker Compose (or Docker Desktop). No local Ja
 
 Compose sets the internal database host to db, database name (ENV_PROTUBE_DB) to protube, Spring profile to prod and the internal media directory to /data/videos. The backend also supports the historical ENV_PROTUBE_DB_PWD variable for direct execution; Compose uses ENV_PROTUBE_DB_PASS.
 
-Set the variables directly in the shell or copy .env.example to an untracked .env. Actual secrets are not included in this repository. Any required shared credentials should be sent to the professor privately by email, as instructed. A fresh PostgreSQL instance needs only the locally chosen password; no pre-existing team credential is required. Google login is disabled by default and the normal registration/login flow works without Google credentials. See [Google setup](docs/GOOGLE_LOGIN.md).
+Set the variables directly in the shell or copy .env.example to an untracked .env. Actual secrets are not included in this repository. Any required shared credentials should be sent to the professor privately by email, as instructed. A fresh local evaluation instance can start with `docker compose up --build -d` without defining any course variables; the default password is `protube`, which is deliberately compatible with the instructor's example, not a secure production credential. Override it with a strong password outside isolated local evaluation. No pre-existing team credential is required. Existing database volumes retain their initialized credentials. Google login is disabled by default and the normal registration/login flow works without Google credentials. See [Google setup](docs/GOOGLE_LOGIN.md).
 
 ### Launch
 

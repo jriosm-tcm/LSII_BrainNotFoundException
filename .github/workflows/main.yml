@@ -128,11 +128,8 @@ jobs:
           set -o pipefail
           # The instructor supplies only the course variables, without a local .env.
           env -u POSTGRES_PASSWORD ENV_PROTUBE_STORE_DIR= docker compose --env-file /dev/null -f docker-compose.yml config --format json | node -e 'const fs = require("fs"); const path = require("path"); const config = JSON.parse(fs.readFileSync(0, "utf8")); const db = config.services.db.environment; const backend = config.services.backend.environment; const mount = config.services.backend.volumes.find(v => v.target === "/data/videos"); if (db.POSTGRES_USER !== process.env.ENV_PROTUBE_DB_USER || backend.ENV_PROTUBE_DB_USER !== db.POSTGRES_USER || db.POSTGRES_PASSWORD !== process.env.ENV_PROTUBE_DB_PASS || backend.ENV_PROTUBE_DB_PASS !== db.POSTGRES_PASSWORD) throw new Error("Database environment mismatch"); if (!mount || mount.type !== "bind" || path.resolve(mount.source) !== path.resolve("store")) throw new Error("Expected default ./store bind mount"); if (config.services.frontend || !config.services.backend.ports.some(p => Number(p.target) === 8080 && String(p.published) === "8080")) throw new Error("Expected a single Spring Boot application service on 8080");'
-          if env -u ENV_PROTUBE_DB_PASS -u POSTGRES_PASSWORD docker compose --env-file /dev/null -f docker-compose.yml config --quiet > "$RUNNER_TEMP/protube-missing-pass.log" 2>&1; then
-            echo "Compose must reject a missing course password"
-            exit 1
-          fi
-          grep -q 'ENV_PROTUBE_DB_PASS' "$RUNNER_TEMP/protube-missing-pass.log"
+          env -u ENV_PROTUBE_DB_USER -u ENV_PROTUBE_DB_PASS -u ENV_PROTUBE_STORE_DIR -u POSTGRES_PASSWORD docker compose --env-file /dev/null -f docker-compose.yml config --format json | node -e 'const fs = require("fs"); const c = JSON.parse(fs.readFileSync(0, "utf8")); const db = c.services.db.environment; const app = c.services.backend.environment; if (db.POSTGRES_USER !== "protube" || app.ENV_PROTUBE_DB_USER !== "protube" || db.POSTGRES_PASSWORD !== "protube" || app.ENV_PROTUBE_DB_PASS !== "protube") throw new Error("Missing course variables must use the evaluation defaults");'
+          ENV_PROTUBE_DB_PASS= docker compose --env-file /dev/null -f docker-compose.yml config --format json | node -e 'const fs = require("fs"); const c = JSON.parse(fs.readFileSync(0, "utf8")); if (c.services.db.environment.POSTGRES_PASSWORD !== "protube" || c.services.backend.environment.ENV_PROTUBE_DB_PASS !== "protube") throw new Error("Empty password must use the evaluation default");'
           export ENV_PROTUBE_STORE_DIR="$RUNNER_TEMP/protube-video-store"
           printf "%s\n" "ENV_PROTUBE_STORE_DIR=$ENV_PROTUBE_STORE_DIR" >> "$GITHUB_ENV"
           mkdir -p "$ENV_PROTUBE_STORE_DIR"
@@ -146,6 +143,16 @@ jobs:
             if [ "$attempt" -eq 3 ]; then exit 1; fi
             sleep "$((attempt * 15))"
           done
+          # First smoke-test the instructor defaults on this fresh, disposable GitHub runner.
+          # Reuse the image just built; remove only CI-created volumes before testing explicit credentials.
+          default_compose() {
+            env -u ENV_PROTUBE_DB_USER -u ENV_PROTUBE_DB_PASS -u ENV_PROTUBE_STORE_DIR -u POSTGRES_PASSWORD docker compose --env-file /dev/null -f docker-compose.yml "$@"
+          }
+          trap 'default_compose logs --tail=80; default_compose down -v' EXIT
+          default_compose up -d --no-build --wait --wait-timeout 180
+          curl --fail --silent --show-error http://127.0.0.1:8080/api/videos >/dev/null
+          default_compose down -v
+          trap - EXIT
           docker compose -f docker-compose.yml up -d --no-build
       - name: Wait for ProTube HTTP API
         run: |
