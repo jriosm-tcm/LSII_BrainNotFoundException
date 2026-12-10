@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import App from '../../App';
 import { useAllVideos } from '../../hooks/useAllVideos';
-import { getCurrentUser, login, logout, register } from '../../api/auth';
+import { getCurrentUser, getGoogleLoginStatus, login, logout, register } from '../../api/auth';
 import { SESSION_EXPIRED_EVENT } from '../../api/client';
 import { getProfile } from '../../api/profile';
 import { getMyVideos, trackVideoOpen, uploadVideo } from '../../api/videos';
@@ -9,6 +9,7 @@ import { getMyVideos, trackVideoOpen, uploadVideo } from '../../api/videos';
 jest.mock('../../hooks/useAllVideos', () => ({ useAllVideos: jest.fn() }));
 jest.mock('../../api/auth', () => ({
   getCurrentUser: jest.fn(),
+  getGoogleLoginStatus: jest.fn(),
   login: jest.fn(),
   logout: jest.fn(),
   register: jest.fn(),
@@ -55,6 +56,7 @@ describe('ProTube navigation and authentication (US-01, US-02, US-05)', () => {
     jest.mocked(getProfile).mockResolvedValue({
       data: { email: 'creator@example.com', description: '', avatarUrl: '' },
     } as never);
+    jest.mocked(getGoogleLoginStatus).mockResolvedValue({ data: { enabled: false } } as never);
     jest.mocked(getCurrentUser).mockRejectedValue({ isAxiosError: true, response: { status: 401 } });
     jest.mocked(login).mockResolvedValue({ data: { email: 'creator@example.com', publicName: 'creator-1' } } as never);
     jest.mocked(logout).mockResolvedValue({} as never);
@@ -77,6 +79,22 @@ describe('ProTube navigation and authentication (US-01, US-02, US-05)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Log in' }));
     await screen.findByRole('link', { name: /My account/ });
   }
+
+  it('hides Google login when disabled and shows the normal form', async () => {
+    window.history.replaceState({}, '', '/login');
+    await renderApp();
+    expect(screen.queryByRole('link', { name: 'Continue with Google' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Log in' })).toBeInTheDocument();
+  });
+
+  it('shows Google login when configured and handles a failed callback', async () => {
+    window.history.replaceState({}, '', '/login?oauth=failed');
+    jest.mocked(getGoogleLoginStatus).mockResolvedValue({ data: { enabled: true } } as never);
+    await renderApp();
+    expect(await screen.findByRole('link', { name: 'Continue with Google' }))
+      .toHaveAttribute('href', '/api/oauth2/authorization/google');
+    expect(screen.getByText(/Google sign-in could not be completed/)).toBeInTheDocument();
+  });
 
   it('restores a server session on a private-page refresh without showing login', async () => {
     window.history.replaceState({}, '', '/studio');

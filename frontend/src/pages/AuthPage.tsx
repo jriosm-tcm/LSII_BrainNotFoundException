@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import axios from 'axios';
+import { GoogleLogin } from '../components/GoogleLogin';
+import '../components/GoogleLogin.css';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { login, register } from '../api/auth';
 import { useAuth } from '../auth/AuthContext';
@@ -113,6 +115,7 @@ export function AuthPage({ registerMode = false }: { registerMode?: boolean }) {
             {registerMode ? 'Create account' : 'Log in'}
           </button>
         </form>
+        <GoogleLogin failed={new URLSearchParams(location.search).get('oauth') === 'failed'} />
         <p className="auth-switch">
           {registerMode ? 'Already have an account?' : "Don't have an account?"}{' '}
           <Link
