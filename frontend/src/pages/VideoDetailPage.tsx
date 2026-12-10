@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import { VideoExtras } from '../components/VideoExtras';
+import { ShareVideoButton } from '../components/ShareVideoButton';
 import { useAllVideos } from '../hooks/useAllVideos';
 import { mediaUrl } from '../utils/mediaUrl';
 import { recommendVideos } from '../utils/recommendVideos';
@@ -92,6 +93,7 @@ function WatchVideo({ id }: { id: string }) {
           onClick={() => toggleSaved('liked')}>{savedLists.liked ? '♥ Liked' : '♡ Like video'}</button>
         <button type="button" disabled={savingList} aria-pressed={savedLists['watch-later']}
           onClick={() => toggleSaved('watch-later')}>{savedLists['watch-later'] ? '✓ Saved for later' : '+ Watch later'}</button>
+        <ShareVideoButton videoId={video.id} />
       </div>
       {listMessage && <p role="status">{listMessage}</p>}
       <p className="watch-creator">

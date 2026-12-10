@@ -4,6 +4,7 @@ import { useAuth } from '../auth/AuthContext';
 import { useLogout } from '../hooks/useLogout';
 import { getEnv } from '../utils/Env';
 import { Brand } from './Brand';
+import { ThemeToggle } from './ThemeToggle';
 import { useVideoState } from '../state/VideoStateContext';
 
 export function AppHeader() {
@@ -46,6 +47,7 @@ export function AppHeader() {
         />
       </div>
       <div className="header-actions">
+        <ThemeToggle />
         {auth && (
           <span className="user-chip">
             {headerAvatar ? (

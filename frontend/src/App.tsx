@@ -2,6 +2,7 @@ import { BrowserRouter } from 'react-router-dom';
 import { AuthProvider } from './auth/AuthProvider';
 import { AppRoutes } from './router/AppRoutes';
 import { VideoStateProvider } from './state/VideoStateProvider';
+import { ThemeProvider } from './theme/ThemeProvider';
 import './App.css';
 
 function App() {
@@ -9,7 +10,7 @@ function App() {
     <BrowserRouter>
       <AuthProvider>
         <VideoStateProvider>
-          <AppRoutes />
+          <ThemeProvider><AppRoutes /></ThemeProvider>
         </VideoStateProvider>
       </AuthProvider>
     </BrowserRouter>

@@ -148,9 +148,10 @@ Optional improvements are not MVP requirements. Features not implemented must no
 | Mobile / responsiveness | ✅ | Public/private route reflow tests at 320, 768 and 1440 px passed in [CI](https://github.com/jriosm-tcm/LSII_BrainNotFoundException/actions/runs/48635743489); targeted overflow checks, not a complete visual audit on physical devices. |
 | Favorite / liked videos | ✅ | Authenticated personal **Liked videos** list persisted in PostgreSQL. A second **Watch later** list is also provided. These are two built-in lists, not user-named playlists. |
 | Subscriptions to users | ❌ | Not implemented. |
-| Dark mode | ✅ | Dark UI theme. |
+| Dark mode | ✅ | Dark/light selector with a browser-local preference, available on catalog and authentication routes. New targeted tests added; check the feature PR for results. |
 | Internationalization (i18n) | ❌ | Not implemented as a language-switching system. |
 | Accessibility (a11y) | ⚠️ | Added keyboard skip link, semantic landmarks, mobile menu names, visible focus, contrast changes, reduced-motion styles, form instructions and tabular analytics. Targeted Jest/Chromium checks passed on 34e92796b497, analytics table Jest check passed on f6f709c4f2f6; complete WCAG/assistive technology audit and media captions not demonstrated. [CI](https://github.com/jriosm-tcm/LSII_BrainNotFoundException/actions/runs/48543938895). |
+| Other: category filter and share link | ✅ | URL-based catalog category filtering before pagination and public watch link copying with manual fallback. New tests require feature PR validation. |
 | Other: recommended videos | ✅ | Suggestions beside the player based on shared category, creator and tags. |
 | Other: thumbnails | ✅ | WebP image upload or client-side frame capture; WebP/browser codec support is required for automatic frame capture. |
 | Other: editable usernames | ✅ | Unique public username can be changed through the profile. |
