@@ -1,0 +1,66 @@
+name: ProTube frontend dependency proposal
+on:
+  workflow_dispatch:
+  push:
+    branches: [Alexis]
+    paths:
+      - '.github/workflows/frontend-dependency-proposal.yml'
+permissions:
+  contents: read
+jobs:
+  proposal:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Resolve targeted security updates
+        run: |
+          cp package-lock.json /tmp/protube-original-lock.json
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund --save-exact axios@1.22.0
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund --save-dev --save-exact vite@7.3.8
+          node <<'NODE'
+          const fs = require('node:fs');
+          const old = JSON.parse(fs.readFileSync('/tmp/protube-original-lock.json', 'utf8'));
+          const next = JSON.parse(fs.readFileSync('package-lock.json', 'utf8'));
+          const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
+          console.log('PROPOSAL_MANIFEST ' + JSON.stringify(pkg));
+          console.log('PROPOSAL_LOCK_HEADER ' + JSON.stringify(Object.fromEntries(Object.entries(next).filter(([k]) => k !== 'packages'))));
+          let count = 0;
+          for (const key of new Set([...Object.keys(old.packages), ...Object.keys(next.packages)])) {
+            if (JSON.stringify(old.packages[key]) === JSON.stringify(next.packages[key])) continue;
+            console.log('PROPOSAL_DELTA ' + JSON.stringify([key, next.packages[key] || null]));
+            count++;
+          }
+          console.log('PROPOSAL_DELTA_COUNT ' + count);
+          NODE
+      - name: Save reproducible candidate
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-security-candidate
+          path: |
+            frontend/package.json
+            frontend/package-lock.json
+      - name: Install and verify candidate
+        run: |
+          npm ci
+          npm run build
+          npm run lint
+          npm test -- --ci --runInBand
+      - name: Report remaining vulnerabilities
+        if: always()
+        run: |
+          npm audit --json > npm-audit-candidate.json || true
+          node -e 'const r=require("./npm-audit-candidate.json");if(!r.metadata?.vulnerabilities || r.error) throw Error("Incomplete audit");console.log("CANDIDATE_AUDIT",JSON.stringify(r.metadata.vulnerabilities));for(const [k,v] of Object.entries(r.vulnerabilities||{})) console.log("REMAINING",k,v.severity)'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: frontend-candidate-audit
+          path: frontend/npm-audit-candidate.json
+          if-no-files-found: warn

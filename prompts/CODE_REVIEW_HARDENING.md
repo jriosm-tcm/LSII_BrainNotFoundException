@@ -44,3 +44,6 @@ User instruction: “haz el swagger”. Configure existing springdoc 2.6.0 to do
 User instruction: “vale vamos a continuar mientras”, referring to dependency vulnerability auditing while the administrator configures GitHub. Repair the observed Swagger compilation error; add independent Maven and npm dependency scans with reports, distinguish failures from findings, do not add repository secrets or disable protections, and avoid blind dependency upgrades. Maven test dependencies and container images require separate review. Team approval and actual task association remain unverified.
 
 Audit remediation: record measured scanner findings and update the explicitly affected PostgreSQL JDBC driver to verified 42.7.15 security release. Do not change PostgreSQL server, schema, volume or credentials. Verify with CI before claiming remediation complete; other findings remain open.
+
+## Follow-up — targeted npm security updates
+User instruction: “VALE SEGUIMOS”. Resolve exact Axios 1.22.0 and Vite 7.3.8 using npm itself in a read-only candidate workflow, with lockfile and tests; no force upgrades or invented integrity hashes. Review the resolved candidate before integrating it into Alexis. Assess Spring Boot compatibility and lifecycle separately. Prior team approval and actual task association remain unverified.
