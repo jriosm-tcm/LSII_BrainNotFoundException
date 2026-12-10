@@ -35,7 +35,7 @@ The upload draft's MP4/WebP `File` objects deliberately remain in local React st
 | Feature | Done | Comments / evidence |
 |---|:---:|---|
 | Authentication (registration, login, logout) | ✅ | Spring Security, BCrypt, authenticated cookie sessions, CSRF protection, registration/login/logout flows. A signed-in user can reload the page without losing the current route or immediately being signed out while the session is valid. |
-| View list of videos (including `videoGrabber`) | ✅ | Catalog, thumbnails and numbered JSON-to-PostgreSQL import verified with an external VideoGrabber-style fixture in the 9 December CI run. Actual team sample media and delivery-machine playback remain a separate manual check. The current catalog renders all results and lazy-loads images; incremental pagination/loading for US-04 is not yet demonstrated. |
+| View list of videos (including `videoGrabber`) | ✅ | Catalog, thumbnails and numbered JSON-to-PostgreSQL import verified with an external VideoGrabber-style fixture in the 9 December CI run. Actual team sample media and delivery-machine playback remain a separate manual check. Client-side pagination now renders 12 videos per page for the catalog and server-ranked search; the new navigation tests are pending validation. The API still returns all matching metadata, not database-paginated responses. |
 | Persistence using a real database (not H2/in memory) | ✅ | PostgreSQL 16 in Compose with persistent `pgdata` volume; production Spring profile uses PostgreSQL. H2 is used only in development/tests. |
 | Upload videos for authenticated users | ✅ | Authenticated upload API, MP4 file storage and metadata persistence; optional custom WebP thumbnail or thumbnail generated from an MP4 frame in the browser. |
 | Analytics for authenticated users | ✅ | Creator Studio displays video views, 28-day views, daily view history and comments for owned videos. |
@@ -210,7 +210,7 @@ The historical prompt filenames sprint-5 and sprint-6 are implementation records
 |---|---|
 | US-01 / US-02 | Registration, session restoration, duplicate/invalid credentials and logout verified by unit/integration and E2E tests. |
 | US-03 | Editable profile and public handle privacy; avatar tests. |
-| US-04 | Catalog and external fixture verified; all results currently rendered at once with lazy thumbnails. Verify scrolling across multiple screens and consider incremental loading/pagination. |
+| US-04 | Catalog and external fixture verified. Client-side 12-item pagination with URL state, previous/next, bounded page-number controls and search reset implemented. New multi-page test results pending; no claim of server-side pagination. |
 | US-05 | Watch route, media bytes and not-found state verified; actual team media playback still needs manual verification. |
 | US-06 / US-07 | Upload, metadata/thumbnail edit, owner restrictions and failure handling verified by tests. |
 | US-08 | Backend relevance ranking, blank/no-match search and stale-response handling tested. |
@@ -231,7 +231,7 @@ The historical prompt filenames sprint-5 and sprint-6 are implementation records
 - [ ] Verify the three names against the official roster and add confirmed university emails.
 - [x] External VideoGrabber-style fixture import and playback-media serving validated in Alexis CI.
 - [ ] Confirm actual team sample MP4s/JSON/WebP can be loaded and played on the delivery machine.
-- [ ] Validate US-04 across a catalog spanning multiple screens; add incremental loading if needed.
+- [ ] Verify new US-04 pagination tests in [CI](https://github.com/jriosm-tcm/LSII_BrainNotFoundException/actions/runs/48543269324). Client-side pages implemented; actual delivery-machine media check remains separate.
 - [x] Latest tested Alexis revision passed 104 frontend, 99 backend and 3 E2E tests; Swagger verified and both line coverage metrics exceed 90%.
 - [ ] Dependency advisories remain open; defer major Spring migration and any broad dependency upgrade until after delivery review.
 - [ ] Attach actual links to Sprint 1–4 demos/reviews and verify team Agile evidence; Sprint 1 presentation material has been located but not uploaded.
