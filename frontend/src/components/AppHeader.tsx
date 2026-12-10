@@ -1,12 +1,15 @@
+import { useLanguage } from '../i18n/LanguageContext';
 import { useEffect } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import { useLogout } from '../hooks/useLogout';
 import { getEnv } from '../utils/Env';
 import { Brand } from './Brand';
+import { LanguageSelector } from './LanguageSelector';
 import { useVideoState } from '../state/VideoStateContext';
 
 export function AppHeader() {
+  const { t } = useLanguage();
   const { auth, headerAvatar, setHeaderAvatar } = useAuth();
   const { logout, loggingOut, logoutError } = useLogout();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -41,11 +44,12 @@ export function AppHeader() {
           type="search"
           value={query}
           onChange={(event) => search(event.target.value)}
-          placeholder="Search titles, descriptions, tags..."
-          aria-label="Search videos"
+          placeholder={t("Search titles, descriptions, tags...")}
+          aria-label={t("Search videos")}
         />
       </div>
       <div className="header-actions">
+        <LanguageSelector />
         {auth && (
           <span className="user-chip">
             {headerAvatar ? (
@@ -63,11 +67,11 @@ export function AppHeader() {
           </span>
         )}
         <Link className="account-toggle" to={auth ? '/profile' : '/login'}>
-          {auth ? 'My account' : 'Log in / Sign up'} <span aria-hidden="true">⌄</span>
+          {auth ? t('My account') : t('Log in / Sign up')} <span aria-hidden="true">⌄</span>
         </Link>
         {auth && (
           <button type="button" className="header-logout" onClick={logout} disabled={loggingOut}>
-            Log out
+            {t('Log out')}
           </button>
         )}
         {logoutError && <p role="alert">{logoutError}</p>}

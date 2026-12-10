@@ -1,7 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import { VideoExtras } from '../components/VideoExtras';
+import { VideoRating } from '../components/VideoRating';
+import { SubscribeButton } from '../components/SubscribeButton';
+import { usePlaybackProgress } from '../hooks/usePlaybackProgress';
+import { useLanguage } from '../i18n/LanguageContext';
 import { useAllVideos } from '../hooks/useAllVideos';
 import { mediaUrl } from '../utils/mediaUrl';
 import { recommendVideos } from '../utils/recommendVideos';
@@ -25,6 +29,9 @@ function WatchVideo({ id }: { id: string }) {
   const [listMessage, setListMessage] = useState('');
   const { loading, message, value } = useAllVideos();
   const video = selectedVideo?.id === id ? selectedVideo : value.find((item) => item.id === id);
+  const { t } = useLanguage();
+  const player = useRef<HTMLVideoElement>(null);
+  const progress = usePlaybackProgress(video?.id, auth?.email);
   useEffect(() => {
     let active = true;
     setSavedLists({ liked: false, 'watch-later': false });
@@ -56,13 +63,13 @@ function WatchVideo({ id }: { id: string }) {
 
   if (!video) {
     if (loading === 'error') return <p role="alert">{message}</p>;
-    if (loading !== 'success') return <p className="loading-state">Loading videos...</p>;
+    if (loading !== 'success') return <p className="loading-state">{t("Loading videos...")}</p>;
     return (
       <section className="dashboard-page not-found-page">
-        <h1>Video not found</h1>
-        <p className="dashboard-subtitle">This video does not exist or is no longer available.</p>
+        <h1>{t("Video not found")}</h1>
+        <p className="dashboard-subtitle">{t("This video does not exist or is no longer available.")}</p>
         <Link className="studio-link" to={catalogPath(query)} onClick={() => setSelectedVideo(null)}>
-          ← Back to explore
+          ← {t('Back to explore')}
         </Link>
       </section>
     );
@@ -74,9 +81,13 @@ function WatchVideo({ id }: { id: string }) {
     <div className="watch-layout">
       <section className="player-section" aria-labelledby="watch-title">
       <Link className="back-button" to={catalogPath(query)} onClick={() => setSelectedVideo(null)}>
-        ← Back to explore
+        ← {t('Back to explore')}
       </Link>
       <video
+        ref={player}
+        onTimeUpdate={event=>{if(!event.currentTarget.ended)progress.record(event.currentTarget.currentTime);}}
+        onPause={event=>{if(!event.currentTarget.ended)progress.record(event.currentTarget.currentTime,true);}}
+        onEnded={()=>progress.record(0,true)}
         key={video.id}
         controls
         aria-label={`Video player: ${video.title}`}
@@ -85,13 +96,17 @@ function WatchVideo({ id }: { id: string }) {
         src={mediaUrl(video.videoUrl)}
         onError={() => setPlaybackError(true)}
       />
-      {playbackError && <p role="alert">This video could not be played. Check the MP4 file and its codec.</p>}
+      {progress.resume>0&&<div className="resume-actions">
+        <button type="button" className="engagement-button" onClick={()=>progress.choose(player.current,true)}>{t('Continue watching')} ({Math.floor(progress.resume/60)}:{String(progress.resume%60).padStart(2,'0')})</button>
+        <button type="button" className="engagement-button" onClick={()=>progress.choose(player.current,false)}>{t('Start over')}</button>
+      </div>}
+      {playbackError && <p role="alert">{t("This video could not be played. Check the MP4 file and its codec.")}</p>}
       <h1 className="watch-title" id="watch-title">{video.title}</h1>
       <div className="watch-save-actions">
         <button type="button" disabled={savingList} aria-pressed={savedLists.liked}
-          onClick={() => toggleSaved('liked')}>{savedLists.liked ? '♥ Liked' : '♡ Like video'}</button>
+          onClick={() => toggleSaved('liked')}>{savedLists.liked ? t('♥ Liked') : t('♡ Like video')}</button>
         <button type="button" disabled={savingList} aria-pressed={savedLists['watch-later']}
-          onClick={() => toggleSaved('watch-later')}>{savedLists['watch-later'] ? '✓ Saved for later' : '+ Watch later'}</button>
+          onClick={() => toggleSaved('watch-later')}>{savedLists['watch-later'] ? t('✓ Saved for later') : t('+ Watch later')}</button>
       </div>
       {listMessage && <p role="status">{listMessage}</p>}
       <p className="watch-creator">
@@ -100,7 +115,9 @@ function WatchVideo({ id }: { id: string }) {
           {video.channel}
         </button>
       </p>
-      <p className="video-category">Category: {video.category || 'Other'}</p>
+      {video.channel !== "Legacy creator" && <SubscribeButton key={video.channel+(auth?.email??"")} handle={video.channel}/>}
+      <VideoRating key={video.id+(auth?.email??"")} id={video.id} email={auth?.email}/>
+      <p className="video-category">{t('Category')}: {video.category || 'Other'}</p>
       <p className="watch-description">{video.description}</p>
       {(video.tags ?? []).length > 0 && (
         <div className="video-tags" aria-label="Video tags">
@@ -114,8 +131,8 @@ function WatchVideo({ id }: { id: string }) {
       <VideoExtras video={video} auth={auth} onUpdated={setSelectedVideo} onOpenProfile={openProfile} />
       </section>
       <aside className="watch-recommendations" aria-label="Recommended videos">
-        <h2>Recommended videos</h2>
-        {recommended.length === 0 && <p className="watch-recommendations-empty">More videos will appear here as creators upload them.</p>}
+        <h2>{t("Recommended videos")}</h2>
+        {recommended.length === 0 && <p className="watch-recommendations-empty">{t("More videos will appear here as creators upload them.")}</p>}
         {recommended.map((suggestion) => (
           <Link
             key={suggestion.id}

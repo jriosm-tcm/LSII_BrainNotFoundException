@@ -10,6 +10,7 @@ import { UploadVideoPage } from '../pages/UploadVideoPage';
 import { StudioPage } from '../pages/StudioPage';
 import { VideoDetailPage } from '../pages/VideoDetailPage';
 import { LibraryPage } from '../pages/LibraryPage';
+import { EngagementPage } from '../pages/EngagementPage';
 import { RequireAuth } from './RequireAuth';
 
 export function AppRoutes() {
@@ -27,6 +28,8 @@ export function AppRoutes() {
           <Route path="/my-videos" element={<MyVideosPage />} />
           <Route path="/studio" element={<StudioPage />} />
           <Route path="/library" element={<LibraryPage />} />
+          <Route path="/history" element={<EngagementPage key="history" mode="history"/>}/>
+          <Route path="/subscriptions" element={<EngagementPage key="subscriptions" mode="subscriptions"/>}/>
         </Route>
         <Route path="*" element={<NotFoundPage />} />
       </Route>

@@ -1,0 +1,12 @@
+import {api,videoPath} from './client';
+export type Rating={average:number;count:number;ownRating:number};
+export type Subscription={subscribed:boolean;canSubscribe:boolean};
+export type HistoryEntry={videoId:string;seconds:number;updatedAt:string|null};
+export const getRating=(id:string)=>api.get<Rating>(videoPath(id)+'/rating');
+export const rateVideo=(id:string,stars:number)=>api.put<Rating>(videoPath(id)+'/rating',{stars});
+export const getSubscription=(handle:string)=>api.get<Subscription>('/subscriptions/'+encodeURIComponent(handle));
+export const setSubscription=(handle:string,subscribed:boolean)=>api.put<Subscription>('/subscriptions/'+encodeURIComponent(handle),{subscribed});
+export const getSubscriptions=()=>api.get<string[]>('/subscriptions');
+export const getHistory=()=>api.get<HistoryEntry[]>('/history');
+export const getProgress=(id:string)=>api.get<HistoryEntry>('/history/'+encodeURIComponent(id));
+export const saveProgress=(id:string,seconds:number)=>api.put<HistoryEntry>('/history/'+encodeURIComponent(id),{seconds});

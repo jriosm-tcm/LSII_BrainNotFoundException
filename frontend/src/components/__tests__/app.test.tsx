@@ -3,9 +3,11 @@ import App from '../../App';
 import { useAllVideos } from '../../hooks/useAllVideos';
 import { getCurrentUser, login, logout, register } from '../../api/auth';
 import { SESSION_EXPIRED_EVENT } from '../../api/client';
+import { getRating, getSubscription, getProgress } from '../../api/engagement';
 import { getProfile } from '../../api/profile';
 import { getMyVideos, trackVideoOpen, uploadVideo } from '../../api/videos';
 
+jest.mock('../../api/engagement',()=>({getRating:jest.fn(),getSubscription:jest.fn(),getProgress:jest.fn(),saveProgress:jest.fn().mockResolvedValue({})}));
 jest.mock('../../hooks/useAllVideos', () => ({ useAllVideos: jest.fn() }));
 jest.mock('../../api/auth', () => ({
   getCurrentUser: jest.fn(),
@@ -46,7 +48,11 @@ const video = {
 describe('ProTube navigation and authentication (US-01, US-02, US-05)', () => {
   beforeEach(() => {
     window.history.replaceState({}, '', '/');
+    window.localStorage.clear();
     jest.resetAllMocks();
+    jest.mocked(getRating).mockResolvedValue({data:{average:0,count:0,ownRating:0}} as never);
+    jest.mocked(getSubscription).mockResolvedValue({data:{subscribed:false,canSubscribe:true}} as never);
+    jest.mocked(getProgress).mockResolvedValue({data:{videoId:'7',seconds:0,updatedAt:null}} as never);
     jest.mocked(useAllVideos).mockReturnValue({
       loading: 'success',
       value: [video],
@@ -77,6 +83,19 @@ describe('ProTube navigation and authentication (US-01, US-02, US-05)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Log in' }));
     await screen.findByRole('link', { name: /My account/ });
   }
+
+  it('switches language and restores it on remount',async()=>{
+    const first=await renderApp();
+    fireEvent.change(screen.getByLabelText('Language'),{target:{value:'es'}});
+    expect(screen.getByRole('heading',{name:/Explorar vídeos/})).toBeInTheDocument();
+    expect(screen.getByRole('link',{name:'Inicio'})).toBeInTheDocument();
+    expect(document.documentElement.lang).toBe('es');
+    first.unmount();
+    await renderApp();
+    expect(screen.getByLabelText('Language')).toHaveValue('es');
+    fireEvent.change(screen.getByLabelText('Language'),{target:{value:'ca'}});
+    expect(screen.getByRole('link',{name:'Inici'})).toBeInTheDocument();
+  });
 
   it('restores a server session on a private-page refresh without showing login', async () => {
     window.history.replaceState({}, '', '/studio');
@@ -237,7 +256,7 @@ describe('ProTube navigation and authentication (US-01, US-02, US-05)', () => {
   it('exposes an accessible navigation landmark and skips directly to the main content', async () => {
     await renderApp();
     const nav = screen.getByRole('navigation', { name: 'Main navigation' });
-    expect(nav.querySelectorAll('a')).toHaveLength(6);
+    expect(nav.querySelectorAll('a')).toHaveLength(8);
     for (const name of ['Home', 'My profile', 'Upload video', 'My videos', 'My video lists', 'ProTube Studio']) {
       expect(screen.getByRole('link', { name, exact: true })).toBeInTheDocument();
     }
