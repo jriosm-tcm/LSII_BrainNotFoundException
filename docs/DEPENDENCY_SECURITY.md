@@ -33,3 +33,15 @@ Priority: axios and Vite, plus transitive cross-spawn/handlebars and other build
 ### First remediation
 
 Updated the PostgreSQL JDBC driver from 42.7.2 to 42.7.15, released 23 November 2026, within the same 42.7 release family. The prior version was flagged for GHSA-98qh-xjc8-98pq / CVE-2026-42198 (fixed since 42.7.11); 42.7.15 is a newer security release. Sources: https://jdbc.postgresql.org/ and https://jdbc.postgresql.org/changelogs/2026-04-28-42.7.11-release/. No database schema, server version, volume or credentials changed. New CI, PostgreSQL persistence/E2E and repeat scan are required before declaring the update validated. Other findings remain open.
+
+## Targeted frontend update — 10 December 2026
+
+The JDBC update passed all functional checks (104 Jest, 99 JUnit, 3 Playwright), and OSV decreased from 111 to 110 Maven package/advisory records, with no PostgreSQL JDBC finding in the repeated report ([validation](https://github.com/jriosm-tcm/LSII_BrainNotFoundException/actions/runs/48537581888), [audit](https://github.com/jriosm-tcm/LSII_BrainNotFoundException/actions/runs/48537581545)).
+
+Axios 1.12.2 → 1.22.0 and Vite 7.1.5 → 7.3.8 were resolved by npm using exact versions, without forcing a major update or editing integrity hashes. The generated manifest/lockfile candidate passed npm ci, TypeScript/Vite build, ESLint and all 104 Jest cases, retaining 94.91% line coverage. The candidate audit reported 35 affected package entries instead of 39 (2 critical, 13 high, 19 moderate, 1 low); Axios, Vite, follow-redirects and form-data no longer appear in that report. Remaining findings need triage; no claim that the frontend is vulnerability-free. [Candidate run and artifacts](https://github.com/jriosm-tcm/LSII_BrainNotFoundException/actions/runs/48540263560).
+
+The committed lockfile is reconstructed from the npm-generated candidate's complete 39-entry delta and verified root manifest. Repeat the usual CI, Docker and independent audit against the committed revision. The temporary, fixed-version proposal workflow is removed to avoid accidentally downgrading a later version.
+
+### Spring migration decision
+
+The last open-source Spring Boot 3.5 release was 3.5.16 (25 June 2026), so a 3.x-only upgrade does not restore ongoing OSS security maintenance. Spring Boot 4.2.0 is a published release and springdoc 3.2.1 is built for it. A major migration must be tested separately (Jackson compatibility, test starter/modules, Security filters, JPA, Swagger and disposable PostgreSQL persistence). No Spring upgrade has been applied yet. See https://spring.io/blog/2026/06/25/spring-boot-3-5-16-available-now/, https://spring.io/blog/2026/11/19/spring-boot-4-2-0-available-now/ and https://springdoc.org/faq.html.

@@ -47,3 +47,5 @@ Audit remediation: record measured scanner findings and update the explicitly af
 
 ## Follow-up — targeted npm security updates
 User instruction: “VALE SEGUIMOS”. Resolve exact Axios 1.22.0 and Vite 7.3.8 using npm itself in a read-only candidate workflow, with lockfile and tests; no force upgrades or invented integrity hashes. Review the resolved candidate before integrating it into Alexis. Assess Spring Boot compatibility and lifecycle separately. Prior team approval and actual task association remain unverified.
+
+Candidate validation passed; integrate the npm-generated manifest and all lockfile changes, remove the temporary fixed-version workflow, and record actual audit results. Do not claim a supported Spring migration or a fully clean security report.
