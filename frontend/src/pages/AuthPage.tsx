@@ -4,6 +4,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { login, register } from '../api/auth';
 import { useAuth } from '../auth/AuthContext';
 import { Brand } from '../components/Brand';
+import { ThemeToggle } from '../components/ThemeToggle';
 import { useVideoState } from '../state/VideoStateContext';
 import { catalogPath } from '../utils/catalogPath';
 
@@ -46,9 +47,10 @@ export function AuthPage({ registerMode = false }: { registerMode?: boolean }) {
     <main className="auth-page">
       <header className="auth-topbar">
         <Brand resetSearch={false} />
-        <Link className="back-button" to={catalogPath(query)}>
-          ← Back to videos
-        </Link>
+        <div className="auth-topbar-actions">
+          <ThemeToggle />
+          <Link className="back-button" to={catalogPath(query)}>← Back to videos</Link>
+        </div>
       </header>
       <section className="auth-card" aria-label={registerMode ? 'Registration' : 'Login'}>
         <span className="eyebrow">WELCOME TO PROTUBE</span>
