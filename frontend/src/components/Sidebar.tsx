@@ -6,7 +6,7 @@ const navClass = ({ isActive }: { isActive: boolean }) => (isActive ? 'nav-item 
 export function Sidebar() {
   const { setQuery, setSelectedVideo } = useVideoState();
   return (
-    <aside className="sidebar" aria-label="Navigation">
+    <nav className="sidebar" aria-label="Main navigation">
       <p className="sidebar-label">DISCOVER</p>
       <NavLink
         className={navClass}
@@ -17,26 +17,26 @@ export function Sidebar() {
           setSelectedVideo(null);
         }}
       >
-        ⌂ <span>Home</span>
+        <span className="nav-icon" aria-hidden="true">⌂</span> <span className="nav-label">Home</span>
       </NavLink>
       <div className="sidebar-divider" />
       <p className="sidebar-label">YOUR SPACE</p>
       <NavLink className={navClass} to="/profile">
-        ◉ <span>My profile</span>
+        <span className="nav-icon" aria-hidden="true">◉</span> <span className="nav-label">My profile</span>
       </NavLink>
       <NavLink className={navClass} to="/upload">
-        ＋ <span>Upload video</span>
+        <span className="nav-icon" aria-hidden="true">＋</span> <span className="nav-label">Upload video</span>
       </NavLink>
       <NavLink className={navClass} to="/my-videos">
-        ▣ <span>My videos</span>
+        <span className="nav-icon" aria-hidden="true">▣</span> <span className="nav-label">My videos</span>
       </NavLink>
       <NavLink className={navClass} to="/library?list=liked">
-        ♥ <span>My video lists</span>
+        <span className="nav-icon" aria-hidden="true">♥</span> <span className="nav-label">My video lists</span>
       </NavLink>
       <NavLink className={navClass} to="/studio">
-        ▥ <span>ProTube Studio</span>
+        <span className="nav-icon" aria-hidden="true">▥</span> <span className="nav-label">ProTube Studio</span>
       </NavLink>
       <div className="sidebar-footer">ProTube · Video platform</div>
-    </aside>
+    </nav>
   );
 }

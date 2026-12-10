@@ -14,16 +14,20 @@ export function useAllVideos(query: string = '') {
 
   useEffect(() => {
     const controller = new AbortController();
+    let active = true;
+    setLoading('loading');
+    setMessage('Loading...');
+    setValue([]);
     const timeout = window.setTimeout(
       async () => {
         try {
-          setLoading('loading');
           const term = query.trim();
           const response = await getVideos(term, controller.signal);
+          if (!active) return;
           setValue(response.data);
           setLoading('success');
         } catch (error: unknown) {
-          if (axios.isCancel(error)) return;
+          if (!active || axios.isCancel(error)) return;
           setLoading('error');
           setMessage('Error fetching videos: ' + (error as AxiosError).message);
         }
@@ -32,6 +36,7 @@ export function useAllVideos(query: string = '') {
     );
 
     return () => {
+      active = false;
       window.clearTimeout(timeout);
       controller.abort();
     };

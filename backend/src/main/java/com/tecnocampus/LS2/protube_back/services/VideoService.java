@@ -115,8 +115,19 @@ public class VideoService {
 
     private String readCategory(JsonNode info) {
         JsonNode category = info.path("meta").path("category");
-        if (!category.isTextual()) category = info.path("category");
-        return category.isTextual() && !category.asText().isBlank() ? category.asText() : "Other";
+        if (category.isTextual() && !category.asText().isBlank()) return category.asText().trim();
+        category = info.path("category");
+        if (category.isTextual() && !category.asText().isBlank()) return category.asText().trim();
+        // videoGrabber stores yt-dlp categories as an array under meta.categories.
+        // Our application supports one category, so keep the first non-empty textual entry.
+        JsonNode categories = info.path("meta").path("categories");
+        if (!categories.isArray()) categories = info.path("categories");
+        if (categories.isArray()) {
+            for (JsonNode entry : categories) {
+                if (entry.isTextual() && !entry.asText().isBlank()) return entry.asText().trim();
+            }
+        }
+        return "Other";
     }
 
     private List<String> normalizeTags(List<String> tags) {
@@ -256,9 +267,7 @@ public class VideoService {
     }
 
     public List<Map<String, Object>> getVideosByOwner(String email) {
-        return getVideos().stream()
-                .filter(video -> email.equalsIgnoreCase(String.valueOf(video.get("channel"))))
-                .toList();
+        return catalogEntries(videos.findByOwnerIgnoreCase(email));
     }
 
     public List<Map<String, Object>> searchVideos(String query) {
@@ -284,8 +293,12 @@ public class VideoService {
     }
 
     public List<Map<String, Object>> getVideos() {
+        return catalogEntries(videos.findAll());
+    }
+
+    private List<Map<String, Object>> catalogEntries(List<VideoMetadata> records) {
         List<Map<String, Object>> result = new ArrayList<>();
-        for (VideoMetadata metadata : videos.findAll()) {
+        for (VideoMetadata metadata : records) {
             String id = metadata.getId();
             if (!Files.isRegularFile(store.resolve(id + ".mp4"))) {
                 LOG.warn("Video {} has metadata but no MP4; excluding from catalog", id);

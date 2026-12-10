@@ -90,7 +90,8 @@ public class SecurityConfig {
                                 HttpMethod.GET,
                                 "/api/profile/me",
                                 "/api/videos/mine",
-                                "/api/videos/*/stats/studio"
+                                "/api/videos/*/stats/studio",
+                                "/api/videos/*/comments/likes/mine"
                         ).authenticated()
 
                         .requestMatchers(

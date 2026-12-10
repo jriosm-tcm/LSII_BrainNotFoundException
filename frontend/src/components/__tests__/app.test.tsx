@@ -147,6 +147,108 @@ describe('ProTube navigation and authentication (US-01, US-02, US-05)', () => {
     expect(window.location.pathname).toBe('/');
   });
 
+  const catalog = Array.from({ length: 25 }, (_, index) => ({
+    ...video, id: String(index + 1), title: 'Catalog video ' + String(index + 1).padStart(2, '0'),
+  }));
+
+  function mockCatalog(videos = catalog) {
+    jest.mocked(useAllVideos).mockReturnValue({ loading: 'success', value: videos, message: '' });
+  }
+
+  it('paginates a multi-screen catalog without losing or duplicating videos', async () => {
+    mockCatalog();
+    await renderApp();
+    const seen: string[] = [];
+    const readTitles = () => Array.from(document.querySelectorAll('.video-card strong'), el => el.textContent ?? '');
+    expect(readTitles()).toEqual(catalog.slice(0, 12).map(v => v.title));
+    expect(screen.getByRole('button', { name: 'Previous' })).toBeDisabled();
+    seen.push(...readTitles());
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    expect(window.location.search).toBe('?page=2');
+    expect(screen.getByRole('button', { name: 'Page 2' })).toHaveAttribute('aria-current', 'page');
+    expect(readTitles()).toEqual(catalog.slice(12, 24).map(v => v.title));
+    seen.push(...readTitles());
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled();
+    expect(readTitles()).toEqual([catalog[24].title]);
+    seen.push(...readTitles());
+    expect(seen).toEqual(catalog.map(v => v.title));
+    expect(new Set(seen).size).toBe(25);
+    fireEvent.click(screen.getByRole('button', { name: 'Previous' }));
+    expect(readTitles()).toEqual(catalog.slice(12, 24).map(v => v.title));
+    fireEvent.click(screen.getByRole('button', { name: 'Page 1' }));
+    expect(window.location.search).toBe('');
+    expect(readTitles()).toEqual(catalog.slice(0, 12).map(v => v.title));
+  });
+
+  it('restores a shareable catalog page and resets pagination for a new search', async () => {
+    window.history.replaceState({}, '', '/?q=java&page=2');
+    mockCatalog();
+    await renderApp();
+    expect(screen.getByRole('button', { name: /Catalog video 13/ })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Catalog video 01/ })).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Search videos'), { target: { value: 'spring' } });
+    expect(window.location.search).toBe('?q=spring');
+    expect(screen.getByRole('button', { name: /Catalog video 01/ })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    expect(window.location.search).toBe('?q=spring&page=2');
+    expect(jest.mocked(useAllVideos)).toHaveBeenLastCalledWith('spring');
+  });
+
+  it.each(['0', '-1', '1.5', 'not-a-number', 'Infinity', '9007199254740992'])(
+    'handles invalid page %s without an empty catalog', async page => {
+      window.history.replaceState({}, '', '/?page=' + page);
+      mockCatalog();
+      await renderApp();
+      expect(screen.getByRole('button', { name: 'Page 1' })).toHaveAttribute('aria-current', 'page');
+      expect(screen.getByRole('button', { name: /Catalog video 01/ })).toBeInTheDocument();
+    }
+  );
+
+  it('clamps a page beyond the available catalog to the last page', async () => {
+    window.history.replaceState({}, '', '/?page=99');
+    mockCatalog();
+    await renderApp();
+    expect(screen.getByRole('button', { name: 'Page 3' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('button', { name: /Catalog video 25/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled();
+  });
+
+  it('does not show pagination for a single page or empty results', async () => {
+    mockCatalog(catalog.slice(0, 12));
+    const rendered = await renderApp();
+    expect(screen.queryByRole('navigation', { name: 'Catalog pagination' })).not.toBeInTheDocument();
+    mockCatalog([]);
+    rendered.rerender(<App />);
+    expect(screen.queryByRole('navigation', { name: 'Catalog pagination' })).not.toBeInTheDocument();
+    expect(screen.getByText(/No videos yet/)).toBeInTheDocument();
+  });
+
+  it('keeps the page button window bounded for larger catalogs', async () => {
+    window.history.replaceState({}, '', '/?page=7');
+    mockCatalog(Array.from({ length: 120 }, (_, index) => ({ ...video, id: String(index), title: 'Large ' + index })));
+    await renderApp();
+    expect(screen.getByRole('button', { name: 'Page 5' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Page 9' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Page 1' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Page 7' })).toHaveAttribute('aria-current', 'page');
+  });
+
+  it('exposes an accessible navigation landmark and skips directly to the main content', async () => {
+    await renderApp();
+    const nav = screen.getByRole('navigation', { name: 'Main navigation' });
+    expect(nav.querySelectorAll('a')).toHaveLength(6);
+    for (const name of ['Home', 'My profile', 'Upload video', 'My videos', 'My video lists', 'ProTube Studio']) {
+      expect(screen.getByRole('link', { name, exact: true })).toBeInTheDocument();
+    }
+    const main = screen.getByRole('main');
+    const skip = screen.getByRole('link', { name: 'Skip to main content' });
+    expect(skip).toHaveAttribute('href', '#main-content');
+    fireEvent.click(skip);
+    expect(main).toHaveFocus();
+    expect(window.location.hash).toBe('');
+  });
+
   it('search keystrokes do not create browser history entries', async () => {
     await renderApp();
     const initialHistoryLength = window.history.length;

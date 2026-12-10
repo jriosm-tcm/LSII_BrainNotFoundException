@@ -1,4 +1,7 @@
-# GitHub Setup and Best Practices
+# GitHub setup and best practices
+
+> For this repository, follow the professor-specific [Gitflow and Pull Requests guide](GITFLOW.md) first. It records the actual audit, the new develop branch, the required owner settings and the transition plan. The general instructions below are background examples, not evidence that the settings are enabled.
+
 
 ## Initial Repository Setup
 

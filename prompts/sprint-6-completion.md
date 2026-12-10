@@ -18,3 +18,5 @@ Limitations:
 - View counts are opens, not unique viewers or verified video playback.
 - PostgreSQL setup and Docker deployment need manual verification.
 - Team should review AI-assisted changes and ensure course documentation requirements are met.
+
+**Review note (9 December 2026):** Historical record; prior team approval has not been verified. See [AI traceability audit](../docs/AI_TRACEABILITY.md) for commit and requirement associations. Do not treat this record as an approved prompt for future use. The historical E2E and CI limitations were superseded by the verified 9 December Docker and Playwright validation. The sprint label is historical, not proof of an official course ceremony.

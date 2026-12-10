@@ -2,6 +2,7 @@ package com.tecnocampus.LS2.protube_back.controller;
 
 import com.tecnocampus.LS2.protube_back.comments.VideoCommentRepository;
 import com.tecnocampus.LS2.protube_back.services.VideoService;
+import com.tecnocampus.LS2.protube_back.services.VideoStatsService;
 import com.tecnocampus.LS2.protube_back.stats.VideoView;
 import com.tecnocampus.LS2.protube_back.stats.VideoViewRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -32,7 +33,7 @@ class VideoStatsControllerTest {
         views = mock(VideoViewRepository.class);
         comments = mock(VideoCommentRepository.class);
         videos = mock(VideoService.class);
-        stats = new VideoStatsController(views, comments, videos);
+        stats = new VideoStatsController(new VideoStatsService(views, comments, videos));
         request = mock(HttpServletRequest.class);
         when(request.getRemoteAddr()).thenReturn("192.0.2.1");
     }
@@ -105,5 +106,25 @@ class VideoStatsControllerTest {
         doThrow(new FileNotFoundException("Missing"))
                 .when(videos).verifyOwner("404", "creator@example.com");
         assertEquals(404, stats.creatorStats("404", auth).getStatusCode().value());
+    }
+
+    @Test
+    void invalidCreatorVideoReturns400() throws IOException {
+        Authentication auth = mock(Authentication.class);
+        when(auth.getName()).thenReturn("creator@example.com");
+        doThrow(new IllegalArgumentException("Invalid id"))
+                .when(videos).verifyOwner("invalid", "creator@example.com");
+        assertEquals(400, stats.creatorStats("invalid", auth).getStatusCode().value());
+        verifyNoInteractions(views, comments);
+    }
+
+    @Test
+    void proxyClientAddressSeparatesViewCooldowns() {
+        when(videos.videoExists("7")).thenReturn(true);
+        when(request.getHeader("X-Real-IP")).thenReturn("192.0.2.10", "192.0.2.10", "192.0.2.11");
+        stats.view("7", request);
+        stats.view("7", request);
+        stats.view("7", request);
+        verify(views, times(2)).save(any(VideoView.class));
     }
 }

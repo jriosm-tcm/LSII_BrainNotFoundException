@@ -1,7 +1,7 @@
 name: ProTube CI
 on:
   push:
-    branches: [main, Alexis]
+    branches: [main, develop, Alexis]
   pull_request:
 jobs:
   backend:

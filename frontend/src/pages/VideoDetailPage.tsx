@@ -4,6 +4,7 @@ import { useAuth } from '../auth/AuthContext';
 import { VideoExtras } from '../components/VideoExtras';
 import { useAllVideos } from '../hooks/useAllVideos';
 import { mediaUrl } from '../utils/mediaUrl';
+import { recommendVideos } from '../utils/recommendVideos';
 import { catalogPath } from '../utils/catalogPath';
 import { useVideoState } from '../state/VideoStateContext';
 import { getLibrary, toggleLibraryVideo } from '../api/library';
@@ -67,34 +68,25 @@ function WatchVideo({ id }: { id: string }) {
     );
   }
 
-  const recommended = value
-    .filter((item) => item.id !== video.id)
-    .map((item) => ({
-      item,
-      score: (item.category === video.category ? 3 : 0)
-        + (item.channel === video.channel ? 2 : 0)
-        + (item.tags ?? []).filter((tag) => (video.tags ?? []).includes(tag)).length,
-    }))
-    .sort((a, b) => b.score - a.score)
-    .slice(0, 8)
-    .map(({ item }) => item);
+  const recommended = recommendVideos(video, value);
 
   return (
     <div className="watch-layout">
-      <section className="player-section">
+      <section className="player-section" aria-labelledby="watch-title">
       <Link className="back-button" to={catalogPath(query)} onClick={() => setSelectedVideo(null)}>
         ← Back to explore
       </Link>
       <video
         key={video.id}
         controls
+        aria-label={`Video player: ${video.title}`}
         autoPlay
         poster={mediaUrl(video.thumbnailUrl)}
         src={mediaUrl(video.videoUrl)}
         onError={() => setPlaybackError(true)}
       />
       {playbackError && <p role="alert">This video could not be played. Check the MP4 file and its codec.</p>}
-      <h1 className="watch-title">{video.title}</h1>
+      <h1 className="watch-title" id="watch-title">{video.title}</h1>
       <div className="watch-save-actions">
         <button type="button" disabled={savingList} aria-pressed={savedLists.liked}
           onClick={() => toggleSaved('liked')}>{savedLists.liked ? '♥ Liked' : '♡ Like video'}</button>
