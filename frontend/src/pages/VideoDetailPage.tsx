@@ -72,20 +72,21 @@ function WatchVideo({ id }: { id: string }) {
 
   return (
     <div className="watch-layout">
-      <section className="player-section">
+      <section className="player-section" aria-labelledby="watch-title">
       <Link className="back-button" to={catalogPath(query)} onClick={() => setSelectedVideo(null)}>
         ← Back to explore
       </Link>
       <video
         key={video.id}
         controls
+        aria-label={`Video player: ${video.title}`}
         autoPlay
         poster={mediaUrl(video.thumbnailUrl)}
         src={mediaUrl(video.videoUrl)}
         onError={() => setPlaybackError(true)}
       />
       {playbackError && <p role="alert">This video could not be played. Check the MP4 file and its codec.</p>}
-      <h1 className="watch-title">{video.title}</h1>
+      <h1 className="watch-title" id="watch-title">{video.title}</h1>
       <div className="watch-save-actions">
         <button type="button" disabled={savingList} aria-pressed={savedLists.liked}
           onClick={() => toggleSaved('liked')}>{savedLists.liked ? '♥ Liked' : '♡ Like video'}</button>

@@ -73,10 +73,12 @@ export function AuthPage({ registerMode = false }: { registerMode?: boolean }) {
                 maxLength={30}
                 pattern="[A-Za-z0-9_]{3,30}"
                 title="Use 3 to 30 letters, numbers or underscores"
+                aria-describedby="username-help"
                 value={username}
                 onChange={(event) => setUsername(event.target.value)}
                 required
               />
+              <p id="username-help" className="auth-field-help">Use 3 to 30 letters, numbers or underscores.</p>
             </>
           )}
           <label htmlFor="auth-email">Email address</label>
@@ -95,11 +97,13 @@ export function AuthPage({ registerMode = false }: { registerMode?: boolean }) {
             type="password"
             placeholder={registerMode ? 'At least 8 characters' : 'Your password'}
             minLength={registerMode ? 8 : undefined}
+            aria-describedby={registerMode ? 'password-help' : undefined}
             autoComplete={registerMode ? 'new-password' : 'current-password'}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             required
           />
+          {registerMode && <p id="password-help" className="auth-field-help">Use at least 8 characters.</p>}
           {message && (
             <p role="alert" className="auth-error">
               {message}

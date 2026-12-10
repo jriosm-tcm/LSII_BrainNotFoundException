@@ -103,7 +103,7 @@ export function VideoExtras({ video, auth, onUpdated, onOpenProfile }: {
 
   return <div className="video-extras">
     {auth && (auth.publicName || auth.email).toLowerCase() === video.channel.toLowerCase() && <>
-      <button type="button" onClick={() => setEditing(!editing)}>Edit video details</button>
+      <button type="button" aria-expanded={editing} onClick={() => setEditing(!editing)}>Edit video details</button>
       {editing && <form onSubmit={saveMetadata}>
         <input aria-label="Edit video title" value={title} maxLength={200} required onChange={e => setTitle(e.target.value)} />
         <textarea aria-label="Edit video description" value={description} maxLength={5000} onChange={e => setDescription(e.target.value)} />
@@ -111,8 +111,8 @@ export function VideoExtras({ video, auth, onUpdated, onOpenProfile }: {
       </form>}
     </>}
     {stats && <p>{stats.views} views · {stats.comments} comments</p>}
-    <h3>Comments ({comments.length})</h3>
-    {commentsLoading && <p className="studio-note">Loading comments...</p>}
+    <h2>Comments ({comments.length})</h2>
+    {commentsLoading && <p className="studio-note" aria-live="polite">Loading comments...</p>}
     {(() => {
       const byParent = new Map<number, Comment[]>();
       const ids = new Set(comments.map(comment => comment.id));

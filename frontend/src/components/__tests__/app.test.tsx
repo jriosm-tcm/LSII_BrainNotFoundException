@@ -234,6 +234,21 @@ describe('ProTube navigation and authentication (US-01, US-02, US-05)', () => {
     expect(screen.getByRole('button', { name: 'Page 7' })).toHaveAttribute('aria-current', 'page');
   });
 
+  it('exposes an accessible navigation landmark and skips directly to the main content', async () => {
+    await renderApp();
+    const nav = screen.getByRole('navigation', { name: 'Main navigation' });
+    expect(nav.querySelectorAll('a')).toHaveLength(6);
+    for (const name of ['Home', 'My profile', 'Upload video', 'My videos', 'My video lists', 'ProTube Studio']) {
+      expect(screen.getByRole('link', { name, exact: true })).toBeInTheDocument();
+    }
+    const main = screen.getByRole('main');
+    const skip = screen.getByRole('link', { name: 'Skip to main content' });
+    expect(skip).toHaveAttribute('href', '#main-content');
+    fireEvent.click(skip);
+    expect(main).toHaveFocus();
+    expect(window.location.hash).toBe('');
+  });
+
   it('search keystrokes do not create browser history entries', async () => {
     await renderApp();
     const initialHistoryLength = window.history.length;

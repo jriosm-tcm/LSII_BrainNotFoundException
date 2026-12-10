@@ -101,8 +101,9 @@ export function CreatorStudio({ auth }: { auth: Auth }) {
         <h2>Content <span>{videos.length}</span></h2>
         {videos.map(video => <button key={video.id} type="button"
           className={video.id === selectedId ? 'studio-video-item selected' : 'studio-video-item'}
+          aria-pressed={video.id === selectedId}
           onClick={() => setSelectedId(video.id)}>
-          {video.thumbnailUrl ? <img src={mediaUrl(video.thumbnailUrl) + (thumbnailVersion ? '?v=' + thumbnailVersion : '')} alt="" /> : <span className="studio-video-placeholder">▶</span>}
+          {video.thumbnailUrl ? <img src={mediaUrl(video.thumbnailUrl) + (thumbnailVersion ? '?v=' + thumbnailVersion : '')} alt="" /> : <span className="studio-video-placeholder" aria-hidden="true">▶</span>}
           <span><strong>{video.title}</strong><small>Video #{video.id}</small></span>
         </button>)}
       </aside>
@@ -134,6 +135,13 @@ export function CreatorStudio({ auth }: { auth: Auth }) {
               </svg>
             </div>
             <div className="studio-axis"><span>{points[0]?.date}</span><span>{points[points.length - 1]?.date}</span></div>
+            <details className="studio-data-table">
+              <summary>View daily analytics as a table</summary>
+              <table aria-label="Daily video views (UTC)">
+                <thead><tr><th scope="col">Date (UTC)</th><th scope="col">Views</th></tr></thead>
+                <tbody>{points.map(day => <tr key={day.date}><th scope="row">{day.date}</th><td>{day.views}</td></tr>)}</tbody>
+              </table>
+            </details>
             <p className="studio-note">Real views recorded by ProTube. Older views without a timestamp count toward the total, but not the daily chart.</p>
           </> : <p className="studio-note">{message === 'Could not load analytics for this video.' ? 'Analytics unavailable.' : 'Loading analytics...'}</p>}
         </div>

@@ -35,7 +35,7 @@ export function VideosPage() {
 
   return (
     <>
-      {(loading === 'loading' || loading === 'idle') && <p className="loading-state">Loading videos...</p>}
+      {(loading === 'loading' || loading === 'idle') && <p className="loading-state" aria-live="polite">Loading videos...</p>}
       {loading === 'error' && <p role="alert">{message}</p>}
       {loading === 'success' && value.length === 0 && !query.trim() && (
         <p className="empty-state">No videos yet. Upload your first video to get started.</p>

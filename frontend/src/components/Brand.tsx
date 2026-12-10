@@ -14,7 +14,7 @@ export function Brand({ resetSearch = true }: { resetSearch?: boolean }) {
         if (resetSearch) setQuery('');
       }}
     >
-      <span className="brand-symbol">▶</span>
+      <span className="brand-symbol" aria-hidden="true">▶</span>
       <span>
         Pro<span className="brand-accent">Tube</span>
       </span>
