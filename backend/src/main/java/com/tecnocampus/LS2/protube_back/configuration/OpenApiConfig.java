@@ -199,7 +199,7 @@ public class OpenApiConfig {
         return new RequestBody().required(true).content(new Content().addMediaType(type, new MediaType().schema(schema)));
     }
     private static StringSchema text() { return new StringSchema(); }
-    private static StringSchema binary() { return new StringSchema().format("binary"); }
+    private static Schema<?> binary() { return new StringSchema().format("binary"); }
     private static IntegerSchema count() { return new IntegerSchema().format("int64"); }
     private static ArraySchema array(Schema<?> items) { return new ArraySchema().items(items); }
     private static ObjectSchema object(Object... fields) {
