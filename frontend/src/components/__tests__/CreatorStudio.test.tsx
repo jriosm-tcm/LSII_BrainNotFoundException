@@ -45,6 +45,18 @@ describe('creator studio (US-07 and US-11)', () => {
     expect(screen.getByText('7')).toBeInTheDocument();
   });
 
+  it('provides daily chart values in an accessible table and indicates the selected video', async () => {
+    render(<CreatorStudio auth={auth} />);
+    const summary = await screen.findByText('View daily analytics as a table');
+    const details = summary.closest('details')!;
+    details.open = true;
+    const table = screen.getByRole('table', { name: 'Daily video views (UTC)' });
+    expect(table.querySelector('th[scope="col"]')).toHaveTextContent('Date (UTC)');
+    expect(table.querySelector('th[scope="row"]')).toHaveTextContent('2026-12-01');
+    expect(table.querySelector('tbody td')).toHaveTextContent('4');
+    expect(screen.getByRole('button', { name: /Original tutorial/ })).toHaveAttribute('aria-pressed', 'true');
+  });
+
   it('saves edited title, description, tags and category', async () => {
     render(<CreatorStudio auth={auth} />);
     await screen.findByDisplayValue('Original tutorial');
