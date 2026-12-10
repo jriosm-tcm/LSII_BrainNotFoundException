@@ -227,3 +227,14 @@ a:focus-visible{outline:2px solid #53fc18;outline-offset:2px}
 .watch-save-actions button[aria-pressed=true],.library-tabs button[aria-pressed=true]{border-color:#53fc18;background:#233b20;color:#b9ffab}
 .watch-save-actions button:disabled{opacity:.5;cursor:wait}
 .library-tabs{display:flex;flex-wrap:wrap;gap:10px;margin:20px 0 28px}
+
+/* Catalog pagination: responsive controls and a visible keyboard focus state. */
+.catalog-heading{scroll-margin-top:160px}
+.catalog-pagination{display:flex;flex-direction:column;align-items:center;gap:14px;margin:34px 0 0;padding:22px 0;border-top:1px solid #343438}
+.catalog-pagination p{margin:0;color:#b8b8bf;font-size:13px;text-align:center}
+.catalog-page-buttons{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px;max-width:100%}
+.catalog-page-buttons button{border:1px solid #404045;background:#242427;color:#f5f5f5;border-radius:8px;min-width:42px;min-height:44px;padding:8px 13px;font:inherit;font-size:14px;font-weight:600}
+.catalog-page-buttons button:hover:not(:disabled){border-color:#53fc18}
+.catalog-page-buttons button[aria-current=page]{background:#53fc18;color:#101010;border-color:#53fc18}
+.catalog-page-buttons button:disabled{opacity:.5;cursor:default}
+@media(max-width:420px){.catalog-page-buttons{gap:5px}.catalog-page-buttons button{min-width:36px;padding:8px 9px;font-size:13px}}

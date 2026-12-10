@@ -23,6 +23,8 @@ export function AppHeader() {
     setQuery(value);
     setSelectedVideo(null);
     const params = new URLSearchParams(location.pathname === '/' ? searchParams : undefined);
+    // New search always starts on the first catalog page.
+    params.delete('page');
     if (value) params.set('q', value);
     else params.delete('q');
     if (location.pathname === '/') setSearchParams(params, { replace: true });
