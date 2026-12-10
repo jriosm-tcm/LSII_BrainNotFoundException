@@ -67,3 +67,6 @@ User instruction: “vale pues haz lo que habias dicho”. Prioritize remaining 
 
 ## Follow-up — independent final technical review
 User instruction: “Haz los que no dependan de mis compañero”. Audit divergent branches, verify ruleset, retry the failed CI job only, compare Swagger/controller contracts, fix the confirmed VideoGrabber meta.categories import mismatch with a regression test, align search placeholder with actual supported fields, and document actual layered architecture, data relationships and exam defense. No merge, permissions change, credential disclosure or unverified approvals. Actual task link and prior team approval remain unverified.
+
+## Follow-up — final deliverable cleanup
+User instruction: “Vale pues vamos a terminarlo, quits lo de las pregunras del exmaen que eso no lo tiene que ver el creo o lo pide el profesro ?”. README defines a separate individual exam, not a submitted practice-question document. Remove the optional study guide from the delivery tree, preserve prompt/commit history, refresh delivery evidence and ruleset status, and distinguish original kickoff date from the team-reported extension. No fabricated approvals or merge; actual task link and prior team approval remain unverified.

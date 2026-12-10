@@ -26,4 +26,4 @@ Divergence counts are ancestry comparisons, not individual contribution scores. 
 
 ## Decision
 
-Keep Alexis intact. Review the genuinely distinct architectural work with the team; credit it accurately, not as integrated features. This targeted review did not execute either older branch or review every exclusive commit. No PR, cherry-pick, branch deletion or history rewrite. Integration requires actual team review and professor authorization for post-deadline changes.
+Keep Alexis intact. Review the genuinely distinct architectural work with the team; credit it accurately, not as integrated features. This targeted review did not execute either older branch or review every exclusive commit. No PR, cherry-pick, branch deletion or history rewrite. Integration requires actual team review and compliance with the team-reported extension to 11 December (cutoff unverified).

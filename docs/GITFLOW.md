@@ -45,7 +45,7 @@ In Settings > Rules > Rulesets (or the corresponding branch rules UI), create an
 4. For new tasks, start from updated develop, name the branch task/<actual-ticket>, commit and push. Use the PR template; require approval and CI, resolve Copilot review, squash and delete the short-lived branch.
 5. For a real approved release, branch from develop, stabilize it, use separate reviewed PRs to main and develop as appropriate, and tag the actual released main revision. Hotfixes start from main and return to both branches. Never backdate a release.
 
-The official deadline was **8 December 2026** and the delivery branch was main. This migration is post-deadline preparation; it does not change what was submitted or establish historical process compliance.
+The kickoff specified 8 December 2026 and delivery from main. The team reports an extension to 11 December 2026 (exact cutoff not independently verified). Integration cannot establish historical process compliance.
 
 ## Links
 
@@ -55,3 +55,7 @@ The official deadline was **8 December 2026** and the delivery branch was main. 
 - [Delivery report](../DELIVERY.md)
 - [GitHub branch settings](https://github.com/jriosm-tcm/LSII_BrainNotFoundException/settings/branches)
 - [Rulesets](https://github.com/jriosm-tcm/LSII_BrainNotFoundException/settings/rules)
+
+## Current settings verified — 10 December
+
+[Active ruleset 29214479](https://github.com/jriosm-tcm/LSII_BrainNotFoundException/rules/29214479) targets main and develop explicitly, requires one approval, latest-push approval, stale review dismissal, conversation resolution, Copilot review, squash-only merges and required unit-and-coverage/e2e checks. Repository-wide squash-only merges and automatic merged-branch deletion are enabled. Verify the first integration PR; preserve contributor branches by declining/deactivating deletion for long-lived sources where needed.

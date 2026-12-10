@@ -1,21 +1,20 @@
 # Final team handoff — 10 December 2026
 
-The course deadline was 8 December 2026. The submitted/main revision and the subsequent Alexis improvements must remain distinct. Do not merge or claim late changes count unless the professor authorizes them. No PR is authorized by this document.
+The kickoff date was 8 December 2026; the team reports an extension to 11 December 2026. Exact cutoff time is unverified. Distinguish the existing main revision from the tested Alexis revision; integrate via reviewed PRs before the confirmed cutoff.
 
 ## Technical evidence
 
-- Main and develop both at 63be745115225f0f55326567387dfebcb24d7ad2 at inspection; both unprotected; repository ruleset list empty.
-- Latest fully validated application revision 34e92796b497: 116 frontend, 99 backend, 6 E2E (221 tests), including Swagger, pagination and targeted accessibility. [Run](https://github.com/jriosm-tcm/LSII_BrainNotFoundException/actions/runs/48543938895).
-- Subsequent f6f709c4f2f6: 117 frontend, 99 backend; 95.06% and 96.64% line coverage. E2E could not start because Maven Central returned 429. [Run](https://github.com/jriosm-tcm/LSII_BrainNotFoundException/actions/runs/48544135516).
-- Dependency audit still reports open findings. Major Spring upgrade and the unmerged npm candidate are deferred.
-- New responsive revision must pass CI before claiming it verified.
+- Main and develop both at 63be745115225f0f55326567387dfebcb24d7ad2 at inspection; both protected by active ruleset 29214479.
+- Latest fully validated application revision f1d23b21023f: 117 frontend, 100 backend, 8 E2E (225 tests), including Swagger, pagination, accessibility, responsive checks and VideoGrabber category regression. [Run](https://github.com/jriosm-tcm/LSII_BrainNotFoundException/actions/runs/48635743489).
+- Line coverage 95.06% frontend and 96.67% backend. Additional CI passed. Dependency audit remains red; major upgrades deferred.
+- Documentation-only final changes need their own CI check.
 
 ## Owner / administrator
 
-- [ ] Configure squash-only merging; preserve permanent and contributor branches.
-- [ ] Activate rules for exact main and develop names; require PR, teammate approval, review of latest push, conversation resolution, required CI checks and Copilot review when supported.
-- [ ] Confirm the actual workflows run for target branches before requiring checks; see [Gitflow](GITFLOW.md).
-- [ ] Verify both branches are protected and no unauthorized bypass is allowed.
+- [x] Configure squash-only merging; preserve permanent and contributor branches.
+- [x] Activate rules for exact main and develop names; require PR, teammate approval, review of latest push, conversation resolution, required CI checks and Copilot review when supported.
+- [ ] Verify checks on the integration PR; see [Gitflow](GITFLOW.md).
+- [x] Both branches report protected; active ruleset has no bypass for the current integration.
 
 ## Whole team — factual evidence only
 
@@ -24,8 +23,8 @@ The course deadline was 8 December 2026. The submitted/main revision and the sub
 - [ ] Verify real board tasks and assignments; link relevant existing tasks to commits/PRs. Do not invent past tasks or approvals.
 - [ ] Confirm actual AI configuration/prompt approvals and document unresolved historical gaps honestly; review new changes before use.
 - [ ] Confirm contribution and review records with Joan and Martí.
-- [ ] Confirm the repository link was emailed by the deadline; obtain professor authorization before incorporating later changes.
-- [ ] Only after team/professor approval, compare actual branches, agree the integration plan, open reviewed PRs and run required checks. Do not delete contributor branches prematurely.
+- [ ] Confirm the repository link was emailed by the deadline; confirm the reported extension and cutoff.
+- [ ] Agree the integration plan, open reviewed PRs and run required checks before the confirmed cutoff. Do not delete contributor branches prematurely.
 
 ## Delivery machine — safe manual smoke test
 
