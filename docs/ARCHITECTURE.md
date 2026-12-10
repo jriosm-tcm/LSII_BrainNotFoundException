@@ -4,9 +4,8 @@
 
 ```mermaid
 flowchart LR
-    B[Browser] -->|HTTP 8080| N[Nginx frontend]
-    N -->|React static bundle| B
-    N -->|API and media proxy| S[Spring Boot 8080]
+    B[Browser] -->|HTTP 8080| S[Spring Boot 8080]
+    S -->|Bundled React static assets| B
     S --> F[Spring Security filters]
     F --> C[REST controllers]
     C --> V[Services]
@@ -16,7 +15,7 @@ flowchart LR
     S --> M
 ```
 
-Nginx publishes port 8080 and proxies to the backend within the Compose network. PostgreSQL persists in pgdata; host port 5433 is bound to loopback. ENV_PROTUBE_STORE_DIR maps the external store to /data/videos. Startup imports numbered JSON records only when a corresponding MP4 exists and the ID is new. PostgreSQL edits win on restart. The UI uses React, TypeScript, Router and Redux for catalog query and selected video. File drafts stay in local state. Axios uses cookies and obtains CSRF tokens before writes.
+Spring Boot publishes port 8080 directly. Maven prod compiles React and packages the assets in the application JAR. There is no separate Nginx service in the delivery Compose. PostgreSQL persists in pgdata; host port 5433 is bound to loopback. ENV_PROTUBE_STORE_DIR maps the external store to /data/videos. Startup imports numbered JSON records only when a corresponding MP4 exists and the ID is new. PostgreSQL edits win on restart. The UI uses React, TypeScript, Router and Redux for catalog query and selected video. File drafts stay in local state. Axios uses cookies and obtains CSRF tokens before writes.
 
 The backend is a layered modular monolith, not microservices or hexagonal architecture. Controllers handle HTTP, services implement use cases and repository interfaces persist entities. Some service methods still return maps and combine file/database work.
 

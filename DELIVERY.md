@@ -46,7 +46,7 @@ The upload draft's MP4/WebP `File` objects deliberately remain in local React st
 | User profile (avatar, description, etc.) | ✅ | Private editable profile, public creator profile, username change with duplicate validation, avatar upload and biography. |
 | Video metadata editor | ✅ | Creator Studio editing of owned video title, description, tags, category and thumbnail with ownership checks. |
 | E2E tests (Cypress, Selenium, etc.) | ✅ | Playwright: 8/8 scenarios passed on disposable Docker/PostgreSQL in [Alexis validation, 10 December](https://github.com/jriosm-tcm/LSII_BrainNotFoundException/actions/runs/48635743489), including registration, upload, watch route and media availability, search, comments/replies, ownership, empty/not-found states, Swagger UI, pagination, keyboard accessibility and responsive reflow. |
-| Containerized application delivery | ✅ | Docker Compose builds frontend (nginx), Spring Boot backend and PostgreSQL. Healthcheck is a basic TCP probe of backend port 8080; the frontend no longer waits for backend `service_healthy`. Docker startup, external-store import, database persistence and E2E passed on `Alexis` on 9 December (see evidence below). Actual delivery-machine media still require verification. |
+| Containerized application delivery | ✅ | The integrated delivery candidate builds React into the Spring Boot JAR through Maven prod and starts only the application and PostgreSQL. Healthcheck probes backend port 8080; combined deployment validation pending. Docker startup, external-store import, database persistence and E2E passed on `Alexis` on 9 December (see evidence below). Actual delivery-machine media still require verification. |
 | CI validation (GitHub Actions) | ✅ | Latest audited Alexis revision passed [both functional validation jobs](https://github.com/jriosm-tcm/LSII_BrainNotFoundException/actions/runs/48635743489) and [additional CI](https://github.com/jriosm-tcm/LSII_BrainNotFoundException/actions/runs/48635743463). The separate [dependency audit](https://github.com/jriosm-tcm/LSII_BrainNotFoundException/actions/runs/48635743460) reports unresolved findings. Required unit-and-coverage/e2e checks are now configured for main and develop; validate the first integration PR. |
 | **More than 50% test coverage** | ✅ | Latest audited unit run: 117/117 Jest and 100/100 JUnit tests; all configured coverage gates passed. Lines: 95.06% frontend and 96.67% backend. See metric breakdown below. |
 
@@ -94,7 +94,7 @@ docker compose ps
 
 Alternatively copy .env.example to an untracked .env. DB user defaults to protube; ENV_PROTUBE_DB_PASS is required. If migrating an old .env, rename POSTGRES_PASSWORD to ENV_PROTUBE_DB_PASS without changing its existing value. Compose itself maps the course variable to the PostgreSQL image's POSTGRES_PASSWORD. The store variable is optional: if unset or empty, Compose mounts ./store relative to the project root. Put the existing videoGrabber files there before starting. The explicit variable can select a different absolute or ./relative host directory. The directory is mounted read/write at /data/videos, the backend's internal store path. It must be accessible to Docker Desktop.
 
-Open http://localhost:8080. Nginx serves React and proxies API and media to Spring Boot. PostgreSQL uses db:5432 internally and is published on loopback port 5433 for local development.
+Open http://localhost:8080. Spring Boot serves React, API, media and Swagger directly from one application service; Maven prod bundles the SPA in the JAR. PostgreSQL uses db:5432 internally and is published on loopback port 5433 for local development.
 
 #### Safe upgrades
 
@@ -168,7 +168,7 @@ Optional improvements are not MVP requirements. Features not implemented must no
 | External static storage (S3/Cloudinary) | ❌ | MP4/WebP stored in a mounted host directory or named Docker volume. |
 | Cache (Redis/Memcached) | ❌ | Not implemented. |
 | Design patterns | ✅ | Conventional Spring MVC/service/repository design and React component/context separation. No claim of formal advanced patterns beyond those used. |
-| API / technical documentation | ✅ | Markdown API docs plus OpenAPI specification and interactive Swagger UI for 37 application operations in the combined candidate (28 baseline + Google status + 8 engagement operations; combined validation pending) at /swagger-ui.html; session/CSRF instructions in [API.md](docs/API.md). MockMvc specification and Playwright Swagger UI checks passed through nginx. |
+| API / technical documentation | ✅ | Markdown API docs plus OpenAPI specification and interactive Swagger UI for 37 application operations in the combined candidate (28 baseline + Google status + 8 engagement operations; combined validation pending) at /swagger-ui.html; session/CSRF instructions in [API.md](docs/API.md). Historical MockMvc specification and Playwright Swagger UI checks passed through the previous nginx deployment; the integrated deployment must pass fresh CI. |
 | Microservices | ❌ | Single Spring Boot backend. |
 | Hexagonal architecture | ❌ | Not implemented. |
 | Kubernetes | ❌ | Not implemented. |
@@ -226,6 +226,10 @@ The historical prompt filenames sprint-5 and sprint-6 are implementation records
 | NFR-06 / NFR-07 | Configuration and prompt files exist; prior approval by the team and real task references remain unverified. Retrospective documentation cannot establish prior approval. |
 
 See [final team handoff](docs/FINAL_HANDOFF.md) for owner/admin actions, real evidence to attach and delivery-machine checks.
+
+## Integrated deployment candidate
+
+The professor's example bundles the React SPA into the Spring Boot backend. This branch adopts the same single-application deployment architecture, retaining our two-stage Docker build, PostgreSQL volume, required DB password, optional OAuth, and writable media store (necessary for uploads and avatars). `docker compose up --build -d` starts only `db` and `backend` on port 8080. CI validates the application service topology, bundled React HTML, direct SPA routes, missing media/assets, API, PostgreSQL persistence and existing browser tests. The new topology requires its own successful validation; earlier nginx test evidence is historical. Before switching from the old three-service deployment, run `docker compose down --remove-orphans` without `-v`.
 
 ## Final submission checklist
 

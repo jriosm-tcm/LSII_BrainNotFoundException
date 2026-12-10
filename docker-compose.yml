@@ -18,7 +18,8 @@ services:
 
   backend:
     build:
-      context: ./backend
+      context: .
+      dockerfile: backend/Dockerfile
     restart: unless-stopped
     environment:
       SPRING_PROFILES_ACTIVE: prod
@@ -32,6 +33,8 @@ services:
       ENV_PROTUBE_GOOGLE_CLIENT_SECRET: ${ENV_PROTUBE_GOOGLE_CLIENT_SECRET:-}
       ENV_PROTUBE_GOOGLE_REDIRECT_URI: ${ENV_PROTUBE_GOOGLE_REDIRECT_URI:-http://localhost:8080/api/login/oauth2/code/google}
       SPRING_JPA_HIBERNATE_DDL_AUTO: update
+    ports:
+      - "8080:8080"
     volumes:
       # Portable host directory by default; explicit 'videos' selects the legacy named volume.
       - "${ENV_PROTUBE_STORE_DIR:-./store}:/data/videos"
@@ -46,15 +49,6 @@ services:
       timeout: 3s
       start_period: 60s
       retries: 5
-
-  frontend:
-    build:
-      context: ./frontend
-    restart: unless-stopped
-    ports:
-      - "8080:80"
-    depends_on:
-      - backend
 
 volumes:
   pgdata:

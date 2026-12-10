@@ -141,7 +141,7 @@ Before opening a PR, run the same steps locally so the pipeline stays green.
 In production the frontend is bundled **inside** the backend jar and everything is served by Spring Boot from a
 single origin (http://localhost:8080). The Maven `prod` profile:
 
-1. Downloads Node/npm into `backend/target/`, runs `npm install` and `npm run build:prod` in `frontend/`.
+1. Downloads Node/npm into `backend/target/`, runs `npm ci` and `npm run build:prod` in `frontend/`.
 2. Copies `frontend/dist/` into the jar's `static/` folder.
 3. Activates the Spring `prod` profile (`pro_tube.load_initial_data=false`, `ddl-auto=update`).
 
