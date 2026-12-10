@@ -39,3 +39,6 @@ User instruction: “vale”, referring to improving backend coverage. Add deter
 
 ## Follow-up — Swagger / OpenAPI
 User instruction: “haz el swagger”. Configure existing springdoc 2.6.0 to document application API paths, meaningful schemas/statuses, multipart and actual filter-based login/logout, cookie session and CSRF. Do not disable CSRF or change authentication, expose private data, or invent OAuth/JWT. Add MockMvc spec and Playwright UI checks; document local same-origin use. Prior team approval and actual task association remain unverified.
+
+## Follow-up — dependency security review
+User instruction: “vale vamos a continuar mientras”, referring to dependency vulnerability auditing while the administrator configures GitHub. Repair the observed Swagger compilation error; add independent Maven and npm dependency scans with reports, distinguish failures from findings, do not add repository secrets or disable protections, and avoid blind dependency upgrades. Maven test dependencies and container images require separate review. Team approval and actual task association remain unverified.

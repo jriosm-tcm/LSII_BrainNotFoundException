@@ -1,0 +1,105 @@
+name: ProTube dependency security
+on:
+  push:
+    branches: [main, develop, Alexis]
+  pull_request:
+    branches: [main, develop]
+permissions:
+  contents: read
+
+jobs:
+  npm-audit:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [frontend, e2e]
+    defaults:
+      run:
+        working-directory: ${{ matrix.project }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Resolve lockfile for E2E if absent
+        if: matrix.project == 'e2e'
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+      - name: Audit locked dependencies
+        run: |
+          set +e
+          npm audit --json > npm-audit.json
+          all_status=$?
+          npm audit --omit=dev --json > npm-audit-production.json
+          prod_status=$?
+          set -e
+          node -e '
+            const fs = require("node:fs");
+            for (const name of ["npm-audit.json", "npm-audit-production.json"]) {
+              const report = JSON.parse(fs.readFileSync(name, "utf8"));
+              if (report.error || !report.metadata?.vulnerabilities) throw new Error(name + ": audit incomplete");
+              console.log(name, JSON.stringify(report.metadata.vulnerabilities));
+              for (const [pkg, v] of Object.entries(report.vulnerabilities || {})) {
+                console.log("ADVISORY", pkg, v.severity, "direct=" + v.isDirect, "range=" + v.range, "fix=" + JSON.stringify(v.fixAvailable));
+                for (const a of v.via || []) if (typeof a === "object") console.log(" ", a.url, a.title);
+              }
+            }
+          '
+          # Do not silently pass findings or scanner errors.
+          if [ "$all_status" -ne 0 ] || [ "$prod_status" -ne 0 ]; then exit 1; fi
+      - name: Upload audit reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: npm-audit-${{ matrix.project }}
+          path: |
+            ${{ matrix.project }}/npm-audit.json
+            ${{ matrix.project }}/npm-audit-production.json
+            ${{ matrix.project }}/package-lock.json
+          if-no-files-found: warn
+
+  maven-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Scan Maven dependencies with OSV-Scanner
+        uses: google/osv-scanner-action/osv-scanner-action@0e457b42d0120153c352875e9b758b1e5c58c7e5 # v2.7.1
+        env:
+          GOTOOLCHAIN: auto
+        with:
+          scan-args: |-
+            --lockfile=backend/pom.xml
+            --format=json
+            --output=backend-osv.json
+      - name: Print Maven findings
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          path = Path("backend-osv.json")
+          if not path.is_file():
+              raise SystemExit("OSV report absent: scan incomplete")
+          report = json.loads(path.read_text())
+          if not isinstance(report.get("results"), list):
+              raise SystemExit("OSV report invalid: scan incomplete")
+          findings = 0
+          for result in report["results"]:
+              for entry in result.get("packages", []):
+                  package = entry.get("package", {})
+                  for advisory in entry.get("vulnerabilities", []):
+                      findings += 1
+                      print("ADVISORY", package.get("name"), package.get("version"), advisory.get("id"), advisory.get("summary", ""))
+          print("MAVEN ADVISORY RECORDS:", findings)
+          PY
+      - name: Upload Maven audit report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: maven-osv-audit
+          path: backend-osv.json
+          if-no-files-found: warn
