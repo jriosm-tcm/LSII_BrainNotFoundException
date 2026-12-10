@@ -1,141 +1,189 @@
-# Delivery of BrainNotFoundException — ProTube
+# Final delivery — BrainNotFoundException / ProTube
 
-> **Delivery checklist (4 December 2026).** This file replaces the original blank template. The state below distinguishes implemented functionality from successful acceptance on a fresh machine. Review and update it before the final delivery from `main`.
+Software Lab II (103411), 2026–2027 · 10 December 2026
+
+This release contains the application integrated in [develop](https://github.com/jriosm-tcm/LSII_BrainNotFoundException/commit/a3d51ee9b747271632e5fff639df0ba98e2d7c60) through reviewed PRs #5, #7, #8, #9 and #10. The final submission is the version on main after the reviewed [release PR #6](https://github.com/jriosm-tcm/LSII_BrainNotFoundException/pull/6). The professor confirmed the extended deadline of 11 December 2026 at midnight.
 
 ## Team
 
-- Alexis — contributor, branch [`Alexis`](https://github.com/jriosm-tcm/LSII_BrainNotFoundException/tree/Alexis).
-- **Team review needed:** replace this line with the full names and university emails of all members before submission. Do not retain fictitious names.
+| Member | Institutional email |
+|---|---|
+| Alexis Cruz | scruz@edu.tecnocampus.cat |
+| Joan Rios | jriosm@edu.tecnocampus.cat |
+| Martí Bardaji | mbardajic@edu.tecnocampus.cat |
 
-## MVP
+Names and institutional addresses confirmed by the team member preparing this release.
 
-Legend: ✅ implemented and supported by code/tests; ⚠️ implemented but acceptance evidence or clean-run validation still needed.
+## Running the project
 
-| Feature | Done | Comments / evidence |
-|---|:---:|---|
-| Authentication (registration, login, logout) | ✅ | Spring Security, persistent users and password hashing; registration and login tests. Session implementation depends on the version integrated into `main`. |
-| View list of videos (including `videoGrabber`) | ⚠️ | Catalog and imported legacy metadata supported; verify that videoGrabber MP4s and thumbnails are present and playable in the delivered environment. Fresh Docker volumes start without example videos. |
-| Persistence using a database (not in memory or H2) | ✅ | PostgreSQL 16, Docker `pgdata` named volume; backend uses PostgreSQL in `prod`. H2 is development-only. |
-| Upload videos for authenticated users | ✅ | Authenticated upload API and UI; MP4/thumbnail files stored in the persistent `videos` volume. |
-| Analytics for authenticated users | ✅ | Video views, comments and likes shown in Studio for the creator; verify UI with a populated account in the final demo. |
-| Play a video and show metadata/comments | ✅ | Watch page, MP4 serving, video metadata, comment listing; actual playback requires the MP4 to be in the video volume. |
-| Presentations of progress at sprint reviews/demos | ⚠️ | Team must attach or link sprint presentations and confirm completed reviews; source code alone cannot prove ceremonies. |
-| Search engine (title/description) | ✅ | Search API and frontend search, including empty-state handling. |
-| Comments, replies and likes | ✅ | Persistent comments, replies and comment likes; controller/frontend test coverage. |
-| User profile (avatar, description, etc.) | ✅ | Own profile editing, avatar upload and public creator profiles. |
-| Video metadata editor (tags, description, category, etc.) | ✅ | Creator Studio metadata editor and ownership checks. |
-| E2E tests (Cypress, Selenium, etc.) | ⚠️ | Playwright E2E suite exists. The most recent full `main` validation did **not** finish: Docker backend became `unhealthy` before Playwright ran. Do not report the latest E2E run as green. |
-| Use of containerization (Docker Compose) | ⚠️ | `docker-compose.yml` defines PostgreSQL, Spring Boot and nginx/React; startup has been demonstrated locally, but the latest GitHub Docker healthcheck blocked a clean CI start. |
-| Validation through GitHub Actions CI | ⚠️ | CI workflow runs build/lint/unit coverage; the latest `ProTube CI` passed, but `ProTube PR validation` failed in Docker setup. See evidence below. |
-| **Everything tested with >50% coverage** | ✅ | On `main`, latest unit-and-coverage job passed the coverage gates: frontend 93.29% lines, 89.97% statements; backend JaCoCo coverage checks passed. Tests: 70 Jest and 62 JUnit passed. E2E still needs a successful final run. |
+Prerequisite: Docker Engine with Docker Compose (or Docker Desktop). No local Java, Maven or Node installation is required. Run the following from the repository root, using `docker-compose.yml`.
 
-### Environment variables configuration
+### Environment variables
 
-The **Docker** setup requires one local file `.env`, which is deliberately not committed:
-
-```dotenv
-POSTGRES_PASSWORD=replace-with-a-strong-local-password
-```
-
-Create it from `.env.example` and replace the example value. The application is configured **by Compose** with:
-
-| Variable | Purpose | Docker value |
+| Variable | Required / default | Purpose |
 |---|---|---|
-| `POSTGRES_PASSWORD` | PostgreSQL container password | Read from local `.env` |
-| `ENV_PROTUBE_DB_HOST` | Database hostname | `db` |
-| `ENV_PROTUBE_DB` | Database name | `protube` |
-| `ENV_PROTUBE_DB_USER` | Database username | `protube` |
-| `ENV_PROTUBE_DB_PWD` | Backend database password | Read from `POSTGRES_PASSWORD` |
-| `ENV_PROTUBE_STORE_DIR` | MP4/metadata directory inside container | `/data/videos` |
-| `SPRING_PROFILES_ACTIVE` | Backend profile | `prod` |
-| `SPRING_JPA_HIBERNATE_DDL_AUTO` | Local/demo schema updates | `update` |
-| `ENV_PROTUBE_GOOGLE_CLIENT_ID`, `ENV_PROTUBE_GOOGLE_CLIENT_SECRET` | Placeholder configuration; Google OAuth is not claimed as working | `unused` |
+| ENV_PROTUBE_DB_USER | Default: protube | PostgreSQL account |
+| ENV_PROTUBE_DB_PASS | Required | PostgreSQL password, chosen locally |
+| ENV_PROTUBE_STORE_DIR | Default: ./store | Host directory containing MP4, JSON and WebP files |
+| ENV_PROTUBE_GOOGLE_ENABLED | Default: false | Enable optional Google OpenID Connect login |
+| ENV_PROTUBE_GOOGLE_CLIENT_ID | Only if Google login enabled | Google OAuth client ID |
+| ENV_PROTUBE_GOOGLE_CLIENT_SECRET | Only if Google login enabled | Google OAuth client secret |
+| ENV_PROTUBE_GOOGLE_REDIRECT_URI | Default: http://localhost:8080/api/login/oauth2/code/google | Authorized OAuth callback URL |
 
-**Naming note:** the starter delivery template mentions `ENV_PROTUBE_DB_PASS`, but the actual ProTube backend reads `ENV_PROTUBE_DB_PWD`. Follow the real `docker-compose.yml` and `application.properties` settings.
+Compose sets the internal database host to db, database name (ENV_PROTUBE_DB) to protube, Spring profile to prod and the internal media directory to /data/videos. The backend also supports the historical ENV_PROTUBE_DB_PWD variable for direct execution; Compose uses ENV_PROTUBE_DB_PASS.
 
-**Running via IntelliJ:** configure the database variables and a valid `ENV_PROTUBE_STORE_DIR` for that machine; do not commit real passwords or absolute developer paths in `.run/Production.run.xml`. If PostgreSQL is exposed from Docker locally on port 5433, set `SPRING_DATASOURCE_URL=jdbc:postgresql://127.0.0.1:5433/protube` in the *local* IDE run configuration. That host-port mapping is for local development and is not required for containers to communicate.
+Set the variables directly in the shell or copy .env.example to an untracked .env. Actual secrets are not included in this repository. Any required shared credentials should be sent to the professor privately by email, as instructed. A fresh PostgreSQL instance needs only the locally chosen password; no pre-existing team credential is required. Google login is disabled by default and the normal registration/login flow works without Google credentials. See [Google setup](docs/GOOGLE_LOGIN.md).
 
-### How to run the project (Docker — recommended)
+### Launch
 
-Prerequisite: Docker Desktop / Docker Engine with Compose. No local Maven, Java, Node.js or system PostgreSQL is required for this method.
+Bash:
 
 ```bash
-git clone https://github.com/jriosm-tcm/LSII_BrainNotFoundException.git
-cd LSII_BrainNotFoundException
-cp .env.example .env
-# Edit .env and set POSTGRES_PASSWORD to a strong local password.
+export ENV_PROTUBE_DB_USER=protube
+export ENV_PROTUBE_DB_PASS='your-local-password'
+export ENV_PROTUBE_STORE_DIR=./store
+docker compose config --quiet
 docker compose up --build -d
 docker compose ps
 ```
 
-Open **http://localhost:8080**. The nginx frontend routes `/api/**` and `/media/**` to the backend. On Windows PowerShell, use `Copy-Item .env.example .env` instead of `cp` if preferred.
+PowerShell:
+
+```powershell
+$env:ENV_PROTUBE_DB_USER = "protube"
+$env:ENV_PROTUBE_DB_PASS = "your-local-password"
+$env:ENV_PROTUBE_STORE_DIR = "./store"
+docker compose config --quiet
+docker compose up --build -d
+docker compose ps
+```
+
+Replace the example password with your own and point the store to the actual VideoGrabber directory. Open **http://localhost:8080**. Swagger UI: **http://localhost:8080/swagger-ui.html**.
+
+### Production architecture
+
+- The Maven prod profile builds React/TypeScript and packages the compiled SPA into the executable Spring Boot JAR. The Docker build verifies that the JAR contains the SPA.
+- Compose launches exactly two services: backend (Spring Boot serving React, REST API, media and Swagger on port 8080) and db (PostgreSQL 16 Alpine). There is no separate Nginx/frontend service.
+- PostgreSQL persists in the pgdata volume; its port is also available on host loopback 5433. The application uses db:5432 internally.
+- The external video store is writable, unlike the read-only example in the course, because authenticated uploads and avatars must be saved. Startup imports numbered JSON metadata when the corresponding MP4 exists and the ID is new. Existing database edits take precedence. No source media are copied or removed automatically.
+- Docker health checks and the prod profile are configured. H2 is restricted to development/tests.
+
+See [architecture](docs/ARCHITECTURE.md), [Docker](docs/DOCKER.md), [video storage](docs/VIDEO_STORAGE.md) and [development](DEVELOPMENT.md).
+
+### Data and upgrades
+
+For an existing deployment, back up database and media first. Existing PostgreSQL volumes retain their initialized credentials; changing environment variables alone does not reset them. If migrating from the previous three-service deployment, run `docker compose down --remove-orphans` before rebuilding, **without -v**. This removes the old frontend container occupying port 8080 while preserving data. The optional named media volume is available by explicitly setting ENV_PROTUBE_STORE_DIR=videos; the default is the external ./store directory. Do not mix unrelated catalog IDs. Stop with `docker compose down`, not `down -v`.
+
+Verify the import:
 
 ```bash
 docker compose logs --tail=100 backend
-docker compose down
+docker compose exec backend sh -c 'ls -lah "$ENV_PROTUBE_STORE_DIR"'
+curl --fail http://localhost:8080/api/videos
 ```
 
-`docker compose down` retains volumes. **Never use `docker compose down -v` against a database or video volume that contains data you need.** A new machine will have empty volumes; generate/import sample videos or upload one during the demo.
+## MVP and requirements
 
-**Known Docker startup issue:** the current backend healthcheck can mark the container unhealthy and block frontend startup. It is not safe to claim clean-machine launch is verified until this issue has been resolved and the full Docker/Playwright check passes.
+| Feature / requirement | Status | Implementation |
+|---|---|---|
+| US-01 Registration | Implemented | Registration, validation, unique email and username |
+| US-02 Login | Implemented | Spring Security, BCrypt, server-side session cookies, CSRF, session restoration and logout |
+| US-03 Profile | Implemented | Editable username, biography and avatar; public creator profile |
+| US-04 Catalog | Implemented | VideoGrabber-style metadata import, thumbnails, 12 videos per page, URL-driven pagination |
+| US-05 Watch video | Implemented | MP4 playback, details, creator, tags, category, not-found/error handling |
+| US-06 Upload | Implemented | Authenticated MP4 upload, metadata and custom/generated WebP thumbnail |
+| US-07 Edit video | Implemented | Owner-only metadata and thumbnail editing |
+| US-08 Search | Implemented | Backend relevance ranking over title, description, tags and category; empty-state handling |
+| US-09 Comments | Implemented | Persistent comments |
+| US-10 Replies and likes | Implemented | One-level replies and comment likes |
+| US-11 Analytics | Implemented | Creator Studio: owned-video views, daily history and comment counts |
+| React + Redux | Implemented | Typed shared store for catalog query and selected video; non-serializable upload drafts kept in React state |
+| NFR-01 PostgreSQL | Implemented | Production persistence in PostgreSQL, not H2 |
+| NFR-02 E2E | Verified | 12 Chromium scenarios against disposable Docker/PostgreSQL |
+| NFR-03 Docker | Verified | Single application container plus PostgreSQL, port 8080, external media and restart persistence |
+| NFR-04 CI | Verified | Protected branches with required unit-and-coverage and e2e checks |
+| NFR-05 Coverage >50% | Verified | Both line-coverage metrics exceed 90% in the validated integrated revision |
+| NFR-06 / NFR-07 AI configuration and prompts | Partial evidence | Shared configuration and prompt files exist; historical prior approval and actual task-link gaps remain |
+| Sprint reviews / presentations | Partial evidence | Sprint 1 presentation material identified; full Sprint 1–4 review records and links not independently verified |
 
-### Testing and CI evidence
+See [requirements](REQUIREMENT.md) and [Redux architecture](docs/REDUX_ARCHITECTURE.md). Actual team sample media should be smoke-tested on the delivery machine; CI uses generated disposable VideoGrabber-style media.
 
-- GitHub Actions: [workflow runs](https://github.com/jriosm-tcm/LSII_BrainNotFoundException/actions).
-- [Latest verified unit tests + coverage on `main` (3 December 2026)](https://github.com/jriosm-tcm/LSII_BrainNotFoundException/actions/runs/47220667755): 70 frontend tests, 62 backend tests, all coverage gates met; Docker startup/E2E job failed because backend healthcheck classified the container as unhealthy.
-- [Earlier passing full Playwright validation](https://github.com/jriosm-tcm/LSII_BrainNotFoundException/actions/runs/46753689243); that run validates an **earlier commit**, not the newest version.
-- [Testing and test strategy](docs/TESTING.md). For application behavior review, also see [API](docs/API.md) and [Docker](docs/DOCKER.md) documentation.
+## Improvements delivered
 
-## Improvements
+| Improvement | Implementation and scope |
+|---|---|
+| Dark/light mode | Persistent browser preference on catalog and authentication routes |
+| Category filtering | URL-driven filter before pagination; preserves the search query |
+| Share video | Copy a public watch link; selectable fallback if clipboard access fails |
+| Favorites / watch later | Two built-in personal video lists persisted in PostgreSQL |
+| Video ratings | One 1–5 star rating per account/video, aggregate mean and count |
+| Subscriptions | Subscribe/unsubscribe to creators and a private subscriptions feed |
+| Watch history / resume | Private persisted playback progress, recent history and resume/start-over controls |
+| Internationalization | English, Spanish and Catalan selector; navigation, catalog, login, watch and creator surfaces translated; some advanced forms and labels remain English |
+| Google OAuth | Optional OIDC login; automated configuration, account provisioning and redirect tests pass. Live Google consent/token exchange remains unverified. Email collisions are rejected; automatic account linking is not implemented. |
+| Responsive design | Targeted layout tests at 320, 768 and 1440 px |
+| Accessibility | Keyboard navigation, skip link, landmarks, visible focus, contrast, reduced motion, form instructions and analytics table; not a full WCAG audit |
+| Recommendations | Related videos based on category, creator and tags |
+| Thumbnails | WebP upload and browser frame capture |
+| API documentation | OpenAPI/Swagger UI with 37 application REST operations; cookie session and CSRF guidance |
+| Engineering | Spring MVC/service/repository separation, React components, TypeScript, ESLint, Jest, JUnit, JaCoCo, Playwright and CI |
+| Coverage | More than 90% line coverage in both applications on the validated integrated revision |
 
-Optional work is **not** treated as a mandatory delivery blocker.
+Not claimed: microservices, hexagonal architecture, Redis, cloud/object storage, Kubernetes, cloud hosting, complete translation or full accessibility certification. See [engagement](docs/ENGAGEMENT.md), [Google login](docs/GOOGLE_LOGIN.md), [API](docs/API.md) and [testing](docs/TESTING.md).
 
-### Product
+## Testing evidence
 
-| Feature | Done | Comments |
-|---|:---:|---|
-| Authentication with Google OAuth or similar | ⚠️ | Not demonstrated; do not claim Google OAuth support. |
-| Rating videos | ❌ | Not implemented as a separate video rating feature; comment likes are part of MVP. |
-| Mobile / responsiveness | ✅ | Responsive UI CSS; confirm on a phone-sized viewport in the demo. |
-| Favorite videos | ❌ | Not verified / not claimed. |
-| Subscriptions to users | ❌ | Not implemented. |
-| Dark mode | ✅ | Dark-themed application UI. |
-| Internationalization (i18n) | ❌ | Not implemented. |
-| Accessibility (a11y) | ⚠️ | Some semantic markup; no complete accessibility audit verified. |
+Latest completed functional application validation: [integrated PR #10](https://github.com/jriosm-tcm/LSII_BrainNotFoundException/pull/10), commit [aecac925e8b1](https://github.com/jriosm-tcm/LSII_BrainNotFoundException/commit/aecac925e8b15f9224126fddd3a02f452f332575), 10 December 2026. Its tree was squash-merged into develop, commit [a3d51ee9b747](https://github.com/jriosm-tcm/LSII_BrainNotFoundException/commit/a3d51ee9b747271632e5fff639df0ba98e2d7c60). The final release adds documentation; the release PR has its own required checks.
 
-### Engineering
+| Check | Result |
+|---|---|
+| Jest | 128/128 tests, 19 suites |
+| JUnit | 112/112 tests, zero failures, errors or skips |
+| Playwright Chromium | 12/12 scenarios |
+| Frontend coverage | Lines 92.47%, statements 86.42%, branches 74.44%, functions 81.08% |
+| Backend JaCoCo | Lines 96.28% (984/1022), instructions 96.28% (6309/6553), branches 84.05% (369/439) |
+| Docker and persistence | Passed: single application service, SPA routing, missing assets/media, exact fixture media bytes, database restart and browser scenarios |
+| Build, hygiene and lint | Passed; ESLint reported 787 warnings and zero errors |
+| Dependency audit | Findings remain open |
 
-| Feature | Done | Comments |
-|---|:---:|---|
-| Code quality tooling (SonarQube, ESLint, etc.) | ✅ | ESLint for frontend, TypeScript compilation, GitHub Actions checks. |
-| More than 90% test coverage | ⚠️ | Frontend **lines** 93.29%; not all frontend metrics >90% and no full-stack >90% claim. |
-| Static file service (Cloudinary, S3, etc.) | ❌ | Files use persistent local/Docker volume rather than an external static media service. |
-| Cache (Redis/Memcached) | ❌ | Not implemented. |
-| Design patterns | ⚠️ | Spring MVC/repository and React component patterns are used; no separate pattern deliverable claimed. |
-| Documentation (Swagger, JSDoc etc.) | ✅ | Markdown API, Docker, testing and review documentation; Swagger/JSDoc not claimed. |
-| Microservices architecture | ❌ | Single Spring Boot backend. |
-| Hexagonal architecture | ❌ | Not implemented. |
-| Kubernetes | ❌ | Not implemented. |
-| Cloud deployment (AWS/Azure/GCP) | ❌ | Not deployed publicly. |
+**252 passing test cases** (128 + 112 + 12; not double-counting CI). Both line coverage metrics exceed 90%; other individual metrics do not all exceed 90%.
 
-### Agile
+- [Integrated full validation](https://github.com/jriosm-tcm/LSII_BrainNotFoundException/actions/runs/48659365525)
+- [Additional CI](https://github.com/jriosm-tcm/LSII_BrainNotFoundException/actions/runs/48659365493)
+- [Independent dependency audit](https://github.com/jriosm-tcm/LSII_BrainNotFoundException/actions/runs/48659365556) — failed due to unresolved advisories.
+- [Earlier combined feature validation](https://github.com/jriosm-tcm/LSII_BrainNotFoundException/actions/runs/48657136864)
 
-| Feature | Done | Comments | Evidence |
-|---|:---:|---|---|
-| Sprint ceremonies | ⚠️ | Presentations/reviews must be linked by team; not proven by code. | Team records needed |
-| Gitflow or similar branching model | ✅ | `main` plus member branches and reviewed PRs; exact Gitflow model differs from tutorial. | [PR #1](https://github.com/jriosm-tcm/LSII_BrainNotFoundException/pull/1), [PR #2](https://github.com/jriosm-tcm/LSII_BrainNotFoundException/pull/2) |
-| Project management board | ✅ | GitHub Projects used for sprint work. | [Project board](https://github.com/users/scruztcm/projects/2) — verify current access |
-| Confluence or equivalent | ⚠️ | Markdown documentation in repository; not a separate Confluence workspace. | [docs/](docs/) |
-| Slack or equivalent team communications | ⚠️ | Team should provide evidence; communication platform not independently verified. | Team records needed |
-| Miro diagrams | ❌ | Not verified. | — |
-| Figma design mockups | ❌ | Not verified. | — |
-| Good backlog with user stories/tasks | ✅ | Stories, acceptance criteria, priorities and task tracking. | [REQUIREMENT.md](REQUIREMENT.md), [Project board](https://github.com/users/scruztcm/projects/2) |
+Earlier Maven Central HTTP 429 failures were transient download errors; the rerun of integrated validation passed. Local E2E tests mutate the database/store, so run them only with disposable data. See [test commands](docs/TESTING.md) and [dependency security](docs/DEPENDENCY_SECURITY.md).
 
-## Final hand-in checks (team action required)
+## Team organization and Git workflow
 
-- [ ] Replace the team placeholder with members' full names and institutional emails.
-- [ ] Resolve the Docker backend healthcheck/Compose startup failure and confirm a green current E2E run.
-- [ ] Demonstrate the `videoGrabber` sample content on a fresh machine, or document the exact import procedure and evidence.
-- [ ] Attach the sprint review/demo presentations or links.
-- [ ] Rotate the PostgreSQL password previously committed in the shared IDE run configuration, and assess/remediate the exposed Git history; sanitizing the current file alone does not revoke the leaked credential.
-- [ ] Review and merge this documentation into `main` through an approved Pull Request before delivery.
+The project uses the individual development branches Alexis, Joan and Marti, and the permanent main and develop branches. The final integration uses short-lived feature and release branches with pull requests, teammate approval, required CI and squash merges. The GitHub project board is [here](https://github.com/users/scruztcm/projects/2); actual historical task assignments and complete sprint records remain to be confirmed rather than reconstructed.
+
+The following integration reviews are recorded in GitHub:
+
+| PR | Scope | Review and integration |
+|---|---|---|
+| [#5](https://github.com/jriosm-tcm/LSII_BrainNotFoundException/pull/5) | Base MVP, Redux, tests, security hardening and Docker | Joan approved and squash-merged into develop |
+| [#7](https://github.com/jriosm-tcm/LSII_BrainNotFoundException/pull/7) | Theme, categories, sharing | Joan approved and squash-merged into develop |
+| [#8](https://github.com/jriosm-tcm/LSII_BrainNotFoundException/pull/8) | Optional Google OIDC | Joan approved and squash-merged into develop |
+| [#9](https://github.com/jriosm-tcm/LSII_BrainNotFoundException/pull/9) | Ratings, subscriptions, history, i18n | Joan approved and squash-merged into develop |
+| [#10](https://github.com/jriosm-tcm/LSII_BrainNotFoundException/pull/10) | Integrated Spring Boot + React production deployment | Joan approved and squash-merged into develop |
+| [#6](https://github.com/jriosm-tcm/LSII_BrainNotFoundException/pull/6) | Final release to main | Review and required checks recorded in the PR itself |
+
+The [active branch ruleset](https://github.com/jriosm-tcm/LSII_BrainNotFoundException/rules/29214479) requires reviews, approval of the latest push, conversation resolution, required CI and squash merging for main/develop. The release branch preserves develop and contributor branches when automatic deletion of merged branches is enabled. Historical work preceded the final protected Gitflow setup. Individual contribution should be assessed from actual commits and reviews, not inferred from branch divergence or fabricated allocations.
+
+Sprint 1 presentation material exists outside the repository. Complete Sprint 1–4 demo/review links, ceremonies and historical task assignments are not verified in this report. See [Gitflow](docs/GITFLOW.md) and [branch review](docs/BRANCH_REVIEW.md).
+
+### AI traceability
+
+Shared configuration is in [AGENTS.md](AGENTS.md), imported by [CLAUDE.md](CLAUDE.md). AI-assisted implementation and review records are in [prompts/](prompts/). The [historical audit](docs/AI_TRACEABILITY.md) records the gaps in explicit AI marking, prompt references and actual backlog references at its audited snapshot. The final integration commits identify AI use and reference their prompt records. Prior team agreement and actual task references must be supported by real evidence; the presence of a prompt file or a later code approval does not prove prior approval. No retrospective approval or task is invented. Every team member must be able to explain the code and architectural choices.
+
+## Known limitations and submission notes
+
+- The independent dependency audit reports unresolved findings; passing functional CI does not establish that the application is vulnerability-free. Major upgrades were deferred.
+- Tracked local H2 data and exposed credentials were removed from the current source; historical Git data may still contain previously exposed credentials. Rotation and historical remediation are not confirmed. Real secrets must remain outside Git.
+- Live Google consent and the team's actual external media have not been independently smoke-tested on the delivery machine. Google login remains optional.
+- The release report records confirmed team names, validated software and actual review evidence. Historical sprint and AI approval gaps are explicitly described above.
+- The professor requires the latest version on main, this DELIVERY.md, a runnable Compose configuration with the stated environment variables, port 8080 and private email transmission of any required secrets. Final release approval, merge and any email transmission are recorded separately; this document does not claim that an email has already been sent.
+
+Repository: https://github.com/jriosm-tcm/LSII_BrainNotFoundException

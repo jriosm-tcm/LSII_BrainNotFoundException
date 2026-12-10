@@ -6,6 +6,8 @@ export const postComment = (id: string, content: string) => api.post<VideoCommen
 export const postReply = (id: string, parentId: number, content: string) =>
   api.post<VideoComment>(base(id) + '/' + parentId + '/replies', { content });
 export const getAllLikes = (id: string) => api.get<Record<number, number>>(base(id) + '/likes');
+export const getMyCommentLikes = (id: string) =>
+  api.get<{ commentIds: number[] }>(base(id) + '/likes/mine');
 export const getLikes = (id: string, commentId: number) =>
   api.get<{ likes: number }>(base(id) + '/' + commentId + '/likes');
 export const toggleLike = (id: string, commentId: number) =>

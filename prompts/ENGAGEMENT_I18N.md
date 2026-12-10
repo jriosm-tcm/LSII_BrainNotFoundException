@@ -1,0 +1,2 @@
+# Optional engagement and language improvements
+User: "vale, puedes hacer las 4?". Implement incremental English/Spanish/Catalan localization, one rating per video/account, creator subscriptions and feed, private playback history/resume, with tests. Use cookie authentication, CSRF, account identity and persistent database. Separate feature branch from reviewed develop; preserve existing release. No fabricated prior approval or task links; verify with team. No merge authorized.

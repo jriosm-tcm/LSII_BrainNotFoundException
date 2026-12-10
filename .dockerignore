@@ -1,0 +1,26 @@
+# Only application sources enter the root build context.
+**
+!backend/
+!backend/pom.xml
+!backend/src/
+!backend/src/**
+!backend/Dockerfile
+!frontend/
+!frontend/package.json
+!frontend/package-lock.json
+!frontend/index.html
+!frontend/vite.config.ts
+!frontend/tsconfig*.json
+!frontend/src/
+!frontend/src/**
+!frontend/public/
+!frontend/public/**
+!frontend/.env.production
+**/.env
+**/.env.*
+!frontend/.env.production
+**/node_modules
+**/target
+**/dist
+**/*.mv.db
+**/*.trace.db

@@ -1,19 +1,23 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
-import type { Video } from '../types';
+import { Provider as ReduxProvider } from 'react-redux';
 import { emptyUploadDraft, VideoStateContext } from './VideoStateContext';
+import { createVideoStore } from './videoStore';
 
 export function VideoStateProvider({ children }: { children: ReactNode }) {
-  // Keep the in-memory state that App previously held across page navigation.
-  const [query, setQuery] = useState(() => new URLSearchParams(window.location.search).get('q') ?? '');
-  const [selectedVideo, setSelectedVideo] = useState<Video | null>(null);
+  // Create one Redux store per mounted app, taking the initial search from the
+  // current URL. The per-app store also isolates tests that mount App repeatedly.
+  const [store] = useState(() => createVideoStore(
+    new URLSearchParams(window.location.search).get('q') ?? ''
+  ));
+  // File objects are intentionally kept outside Redux's serializable store.
   const [uploadDraft, setUploadDraft] = useState(emptyUploadDraft);
 
   return (
-    <VideoStateContext.Provider
-      value={{ query, setQuery, selectedVideo, setSelectedVideo, uploadDraft, setUploadDraft }}
-    >
-      {children}
-    </VideoStateContext.Provider>
+    <ReduxProvider store={store}>
+      <VideoStateContext.Provider value={{ uploadDraft, setUploadDraft }}>
+        {children}
+      </VideoStateContext.Provider>
+    </ReduxProvider>
   );
 }

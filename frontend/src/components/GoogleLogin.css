@@ -1,0 +1,3 @@
+.google-login{display:flex;align-items:center;justify-content:center;min-height:44px;margin-top:20px;padding:10px 12px;border:1px solid #74747c;border-radius:9px;background:#fff;color:#202124;text-decoration:none;font-size:14px;font-weight:700;text-align:center}
+.google-login:hover{background:#e8eaed;color:#202124}
+.google-login:focus-visible{outline:2px solid #26751a;outline-offset:3px}

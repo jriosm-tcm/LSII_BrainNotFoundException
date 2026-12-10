@@ -15,3 +15,5 @@ Review checklist:
 - Run backend tests, frontend build and manual tests before marking stories done.
 - Further MVP work: comment replies and likes, analytics, persistent PostgreSQL in dev, Docker, CI and E2E tests.
 - Verify that all users and videos work with actual production-like data.
+
+**Review note (9 December 2026):** Historical record; prior team approval has not been verified. See [AI traceability audit](../docs/AI_TRACEABILITY.md) for commit and requirement associations. Do not treat this record as an approved prompt for future use. Minimal AI comments in source code do not waive the requirement to identify AI assistance and reference the prompt and task in commits.

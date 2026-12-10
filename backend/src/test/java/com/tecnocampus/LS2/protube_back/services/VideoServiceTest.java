@@ -33,6 +33,8 @@ class VideoServiceTest {
     void init() {
         VideoMetadataRepository repository = mock(VideoMetadataRepository.class);
         lenient().when(repository.findAll()).thenAnswer(invocation -> new ArrayList<>(database.values()));
+        lenient().when(repository.findByOwnerIgnoreCase(any(String.class))).thenAnswer(invocation -> database.values().stream()
+                .filter(video -> video.getOwner().equalsIgnoreCase(invocation.getArgument(0))).toList());
         lenient().when(repository.existsById(any(String.class)))
                 .thenAnswer(invocation -> database.containsKey(invocation.getArgument(0)));
         lenient().when(repository.findById(any(String.class)))
@@ -125,6 +127,20 @@ class VideoServiceTest {
     }
 
     @Test
+    void importsVideoGrabberPluralCategoriesWithoutOverwritingExistingEdits() throws IOException {
+        mapper.writeValue(store.resolve("81.json").toFile(), Map.of(
+                "title", "Legacy music", "user", "creator@example.com",
+                "meta", Map.of("description", "Example", "categories", List.of("", 12, " Music ", "Education"))));
+        Files.createFile(store.resolve("81.mp4"));
+        service.importLegacyMetadata();
+        assertEquals("Music", database.get("81").getCategory());
+        assertEquals("81", service.searchVideos("music").get(0).get("id"));
+        service.updateMetadata("81", "creator@example.com", "Edited", "", List.of(), "Technology");
+        service.importLegacyMetadata();
+        assertEquals("Technology", database.get("81").getCategory());
+    }
+
+    @Test
     void excludesVideoWithoutMp4FromListing() {
         database.put("9", new VideoMetadata("9", "Ghost", "creator@example.com", "", "Other", List.of()));
         assertEquals(List.of(), service.getVideos());
@@ -208,5 +224,116 @@ class VideoServiceTest {
     @Test
     void emptyDatabaseReturnsNoVideos() {
         assertEquals(List.of(), service.getVideos());
+    }
+
+    private MockMultipartFile validMp4() {
+        return new MockMultipartFile("file", "clip.mp4", "video/mp4",
+                new byte[]{0, 0, 0, 20, 'f', 't', 'y', 'p', 'i', 's', 'o', 'm'});
+    }
+
+    @Test
+    void rejectsInvalidMetadataAndFileSizesBeforeWritingAnything() throws IOException {
+        var file = validMp4();
+        var oversized = mock(org.springframework.web.multipart.MultipartFile.class);
+        when(oversized.getSize()).thenReturn(100L * 1024 * 1024 + 1);
+        assertThrows(IllegalArgumentException.class, () -> service.uploadVideo(null, "Title", "", "owner"));
+        assertThrows(IllegalArgumentException.class, () -> service.uploadVideo(oversized, "Title", "", "owner"));
+        assertThrows(IllegalArgumentException.class, () -> service.uploadVideo(file, null, "", "owner"));
+        assertThrows(IllegalArgumentException.class, () -> service.uploadVideo(file, "x".repeat(201), "", "owner"));
+        assertThrows(IllegalArgumentException.class, () -> service.uploadVideo(file, "Title", "x".repeat(5001), "owner"));
+        assertThrows(IllegalArgumentException.class, () -> service.uploadVideo(file, "Title", "", null));
+        assertThrows(IllegalArgumentException.class, () -> service.uploadVideo(file, "Title", "", " "));
+        assertThrows(IllegalArgumentException.class, () -> service.uploadVideo(file, "Title", "", "x".repeat(321)));
+        assertThrows(IllegalArgumentException.class, () -> service.uploadVideo(file, "Title", "", "owner", List.of(" "), "Other"));
+        assertThrows(IllegalArgumentException.class, () -> service.uploadVideo(file, "Title", "", "owner", List.of("x".repeat(31)), "Other"));
+        try (var files = Files.list(store)) { assertEquals(0, files.count()); }
+        assertTrue(database.isEmpty());
+    }
+
+    @Test
+    void normalizesOptionalMetadataAndDeduplicatesTags() throws IOException {
+        var result = service.uploadVideo(validMp4(), "  Title  ", null, "owner",
+                List.of(" Java ", "java", "Spring"), " ");
+        var entry = database.get(result.get("id"));
+        assertEquals("Title", entry.getTitle());
+        assertEquals("", entry.getDescription());
+        assertEquals("Other", entry.getCategory());
+        assertEquals(List.of("Java", "Spring"), entry.getTags());
+        service.updateMetadata(entry.getId(), "OWNER", "Edited", null, List.of(), " Music ");
+        assertEquals("", entry.getDescription());
+        assertEquals("Music", entry.getCategory());
+        assertEquals(List.of(), entry.getTags());
+    }
+
+    @Test
+    void removesPublishedFileAndTemporaryFileWhenDatabaseSaveFails() throws IOException {
+        var repository = mock(VideoMetadataRepository.class);
+        when(repository.saveAndFlush(any(VideoMetadata.class))).thenThrow(new IllegalStateException("database unavailable"));
+        var failing = new VideoService(store.toString(), mapper, repository);
+        assertThrows(IllegalStateException.class, () -> failing.uploadVideo(validMp4(), "Title", "", "owner"));
+        try (var files = Files.list(store)) { assertEquals(0, files.count()); }
+    }
+
+    @Test
+    void skipsMalformedLegacyRecordsAndNormalizesFallbackMetadata() throws IOException {
+        Files.writeString(store.resolve("1.json"), "not-json");
+        Files.createFile(store.resolve("1.mp4"));
+        mapper.writeValue(store.resolve("2.json").toFile(), Map.of("title", " ", "user", " ",
+                "category", "Science", "tags", List.of(" ", "Java", "java", "x".repeat(35), 123)));
+        Files.createFile(store.resolve("2.mp4"));
+        mapper.writeValue(store.resolve("3.json").toFile(), Map.of("title", "x".repeat(201),
+                "user", "y".repeat(321), "category", "z".repeat(51),
+                "meta", Map.of("description", "d".repeat(5001))));
+        Files.createFile(store.resolve("3.mp4"));
+        service.importLegacyMetadata();
+        assertFalse(database.containsKey("1"));
+        assertEquals("Untitled video", database.get("2").getTitle());
+        assertEquals("Unknown", database.get("2").getOwner());
+        assertEquals("Science", database.get("2").getCategory());
+        assertEquals(List.of("Java", "x".repeat(30)), database.get("2").getTags());
+        assertEquals(200, database.get("3").getTitle().length());
+        assertEquals(320, database.get("3").getOwner().length());
+        assertEquals(50, database.get("3").getCategory().length());
+        assertEquals(5000, database.get("3").getDescription().length());
+    }
+
+    @Test
+    void missingStoreIsSkippedWithoutQueryingDatabase() {
+        var repository = mock(VideoMetadataRepository.class);
+        new VideoService(store.resolve("missing").toString(), mapper, repository).importLegacyMetadata();
+        verifyNoInteractions(repository);
+    }
+
+    @Test
+    void ownerListingAndSearchRankingUseRealFiles() throws IOException {
+        legacy("1", "java", "owner");
+        legacy("2", "java guide", "other");
+        legacy("3", "learn java", "owner");
+        legacy("4", "Tutorial", "other");
+        service.importLegacyMetadata();
+        service.updateMetadata("4", "other", "Tutorial", "java", List.of(), "Other");
+        Files.createFile(store.resolve("1.webp"));
+        assertEquals(List.of("1", "2", "3", "4"), service.searchVideos(" JAVA ").stream().map(v -> v.get("id")).toList());
+        assertEquals(4, service.searchVideos(null).size());
+        assertEquals(List.of("1", "3"), service.getVideosByOwner("OWNER").stream().map(v -> v.get("id")).toList());
+        assertEquals("/media/1.webp", service.getVideosByOwner("owner").getFirst().get("thumbnailUrl"));
+        assertFalse(service.videoExists(null));
+    }
+
+    @Test
+    void metadataAndThumbnailRejectInvalidIdsMissingFilesAndInvalidContent() throws IOException {
+        legacy("1", "Title", "owner");
+        service.importLegacyMetadata();
+        assertThrows(IllegalArgumentException.class, () -> service.updateMetadata("../1", "owner", "Title", ""));
+        assertThrows(IllegalArgumentException.class, () -> service.updateMetadata("1", "owner", " ", ""));
+        assertThrows(IllegalArgumentException.class, () -> service.updateMetadata("1", "owner", "Title", "x".repeat(5001)));
+        assertThrows(IllegalArgumentException.class, () -> service.replaceThumbnail("1", "owner", null));
+        var oversized = mock(org.springframework.web.multipart.MultipartFile.class);
+        when(oversized.getSize()).thenReturn(2L * 1024 * 1024 + 1);
+        assertThrows(IllegalArgumentException.class, () -> service.replaceThumbnail("1", "owner", oversized));
+        assertThrows(IllegalArgumentException.class, () -> service.replaceThumbnail("1", "owner",
+                new MockMultipartFile("file", "fake.webp", "image/webp", new byte[12])));
+        Files.delete(store.resolve("1.mp4"));
+        assertThrows(java.io.FileNotFoundException.class, () -> service.verifyOwner("1", "owner"));
     }
 }

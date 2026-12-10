@@ -3,6 +3,8 @@ package com.tecnocampus.LS2.protube_back.controller;
 import com.tecnocampus.LS2.protube_back.library.SavedVideo;
 import com.tecnocampus.LS2.protube_back.library.SavedVideoRepository;
 import com.tecnocampus.LS2.protube_back.videos.VideoMetadataRepository;
+import com.tecnocampus.LS2.protube_back.videos.VideoMetadata;
+import com.tecnocampus.LS2.protube_back.services.LibraryService;
 import org.junit.jupiter.api.Test;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 
@@ -16,13 +18,13 @@ import static org.mockito.Mockito.*;
 class LibraryControllerTest {
     private final SavedVideoRepository saved = mock(SavedVideoRepository.class);
     private final VideoMetadataRepository videos = mock(VideoMetadataRepository.class);
-    private final LibraryController controller = new LibraryController(saved, videos);
+    private final LibraryController controller = new LibraryController(new LibraryService(saved, videos));
     private final UsernamePasswordAuthenticationToken user =
             new UsernamePasswordAuthenticationToken("Alice@Example.com", "ignored");
 
     @Test
     void savingValidVideoIsScopedToLoggedInUser() {
-        when(videos.existsById("v-42")).thenReturn(true);
+        when(videos.findByIdForUpdate("v-42")).thenReturn(Optional.of(mock(VideoMetadata.class)));
         when(saved.findByOwnerEmailAndCollectionAndVideoId("alice@example.com", "liked", "v-42"))
                 .thenReturn(Optional.empty());
 
@@ -30,13 +32,16 @@ class LibraryControllerTest {
 
         assertEquals(200, response.getStatusCode().value());
         assertEquals(Map.of("saved", true), response.getBody());
-        verify(saved).save(argThat(entry -> entry.getVideoId().equals("v-42")));
+        var order = inOrder(videos, saved);
+        order.verify(videos).findByIdForUpdate("v-42");
+        order.verify(saved).findByOwnerEmailAndCollectionAndVideoId("alice@example.com", "liked", "v-42");
+        order.verify(saved).save(argThat(entry -> entry.getVideoId().equals("v-42")));
     }
 
     @Test
     void togglingExistingEntryRemovesIt() {
         var existing = new SavedVideo("alice@example.com", "watch-later", "v-42");
-        when(videos.existsById("v-42")).thenReturn(true);
+        when(videos.findByIdForUpdate("v-42")).thenReturn(Optional.of(mock(VideoMetadata.class)));
         when(saved.findByOwnerEmailAndCollectionAndVideoId("alice@example.com", "watch-later", "v-42"))
                 .thenReturn(Optional.of(existing));
 
@@ -56,7 +61,7 @@ class LibraryControllerTest {
 
     @Test
     void missingVideoCannotBeSaved() {
-        when(videos.existsById("absent")).thenReturn(false);
+        when(videos.findByIdForUpdate("absent")).thenReturn(Optional.empty());
         assertEquals(404, controller.toggle("liked", "absent", user).getStatusCode().value());
         verifyNoInteractions(saved);
     }

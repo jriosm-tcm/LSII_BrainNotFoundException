@@ -4,6 +4,8 @@ import com.tecnocampus.LS2.protube_back.users.AppUser;
 import com.tecnocampus.LS2.protube_back.users.UserRepository;
 import org.junit.jupiter.api.Test;
 import java.util.Optional;
+import java.util.List;
+import java.util.Map;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
@@ -17,6 +19,28 @@ class CreatorIdentityServiceTest {
         CreatorIdentityService identities = new CreatorIdentityService(users);
         assertEquals("creator-123", identities.handleFor("private@example.com"));
         assertFalse(identities.handleFor("private@example.com").contains("@"));
+    }
+
+    @Test
+    void batchResolvesDistinctCaseInsensitiveOwnersAndNeverExposesUnknownEmails() {
+        UserRepository users = mock(UserRepository.class);
+        AppUser account = new AppUser("private@example.com", "hash", "public_name");
+        when(users.findAllByNormalizedEmails(List.of("private@example.com", "unknown@example.com")))
+                .thenReturn(List.of(account));
+        var identities = new CreatorIdentityService(users);
+        var result = identities.handlesFor(List.of("Private@example.com", "private@example.com",
+                "private@example.com", "unknown@example.com"));
+        assertEquals(Map.of("Private@example.com", "public_name", "private@example.com", "public_name",
+                "unknown@example.com", "Legacy creator"), result);
+        verify(users).findAllByNormalizedEmails(List.of("private@example.com", "unknown@example.com"));
+        verifyNoMoreInteractions(users);
+    }
+
+    @Test
+    void emptyBatchDoesNotQueryDatabase() {
+        UserRepository users = mock(UserRepository.class);
+        assertTrue(new CreatorIdentityService(users).handlesFor(List.of()).isEmpty());
+        verifyNoInteractions(users);
     }
 
     @Test

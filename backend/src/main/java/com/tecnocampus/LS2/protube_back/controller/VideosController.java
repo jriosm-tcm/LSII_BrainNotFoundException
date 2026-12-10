@@ -93,10 +93,13 @@ public class VideosController {
 
     /** Never serialize login emails into publicly accessible video responses. */
     private List<java.util.Map<String, Object>> publicVideos(List<java.util.Map<String, Object>> source) {
+        var handles = identities.handlesFor(source.stream()
+                .map(video -> video.get("channel")).filter(String.class::isInstance)
+                .map(String.class::cast).toList());
         return source.stream().map(video -> {
             java.util.Map<String, Object> output = new java.util.HashMap<>(video);
             if (video.get("channel") instanceof String email)
-                output.put("channel", identities.handleFor(email));
+                output.put("channel", handles.getOrDefault(email, "Legacy creator"));
             return output;
         }).toList();
     }

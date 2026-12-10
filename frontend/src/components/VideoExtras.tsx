@@ -1,16 +1,18 @@
 import { useEffect, useState } from 'react';
-import { getComments, postComment as createComment, postReply, getAllLikes, toggleLike as updateLike } from '../api/comments';
+import { getComments, postComment as createComment, postReply, getAllLikes, getMyCommentLikes, toggleLike as updateLike } from '../api/comments';
 import { getVideoStats, editVideo } from '../api/videos';
 import type { Auth, Video, VideoComment as Comment, VideoStats } from '../types';
 
 export function VideoExtras({ video, auth, onUpdated, onOpenProfile }: {
-  video: Video; auth: Auth | null; onUpdated: (video: Video) => void; onOpenProfile?: (email: string) => void
+  video: Video; auth: Auth | null; onUpdated: (video: Video) => void; onOpenProfile?: (handle: string) => void
 }) {
   const [comments, setComments] = useState<Comment[]>([]);
   const [content, setContent] = useState('');
   const [replyTo, setReplyTo] = useState<number | null>(null);
   const [replyText, setReplyText] = useState('');
   const [likes, setLikes] = useState<Record<number, number>>({});
+  const [likedComments, setLikedComments] = useState<number[]>([]);
+  const [pendingLike, setPendingLike] = useState<number | null>(null);
   const [stats, setStats] = useState<VideoStats | null>(null);
   const [message, setMessage] = useState('');
   const [title, setTitle] = useState(video.title);
@@ -43,6 +45,16 @@ export function VideoExtras({ video, auth, onUpdated, onOpenProfile }: {
     return () => { active = false; };
   }, [video.id, comments]);
 
+  useEffect(() => {
+    let active = true;
+    setLikedComments([]);
+    if (!auth) return;
+    getMyCommentLikes(video.id)
+      .then(response => { if (active) setLikedComments(response.data.commentIds); })
+      .catch(() => { if (active) setMessage('Could not load your comment likes.'); });
+    return () => { active = false; };
+  }, [auth?.email, video.id]);
+
   const reply = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!auth || replyTo === null || !replyText.trim()) return;
@@ -55,11 +67,16 @@ export function VideoExtras({ video, auth, onUpdated, onOpenProfile }: {
   };
 
   const toggleLike = async (id: number) => {
-    if (!auth) return;
+    if (!auth || pendingLike !== null) return;
+    setPendingLike(id);
     try {
       const response = await updateLike(video.id, id);
       setLikes(current => ({ ...current, [id]: response.data.likes }));
+      setLikedComments(current => response.data.liked
+        ? [...new Set([...current, id])]
+        : current.filter(commentId => commentId !== id));
     } catch { setMessage('Could not update like'); }
+    finally { setPendingLike(null); }
   };
 
   const postComment = async (event: React.FormEvent<HTMLFormElement>) => {
@@ -86,7 +103,7 @@ export function VideoExtras({ video, auth, onUpdated, onOpenProfile }: {
 
   return <div className="video-extras">
     {auth && (auth.publicName || auth.email).toLowerCase() === video.channel.toLowerCase() && <>
-      <button type="button" onClick={() => setEditing(!editing)}>Edit video details</button>
+      <button type="button" aria-expanded={editing} onClick={() => setEditing(!editing)}>Edit video details</button>
       {editing && <form onSubmit={saveMetadata}>
         <input aria-label="Edit video title" value={title} maxLength={200} required onChange={e => setTitle(e.target.value)} />
         <textarea aria-label="Edit video description" value={description} maxLength={5000} onChange={e => setDescription(e.target.value)} />
@@ -94,8 +111,8 @@ export function VideoExtras({ video, auth, onUpdated, onOpenProfile }: {
       </form>}
     </>}
     {stats && <p>{stats.views} views · {stats.comments} comments</p>}
-    <h3>Comments ({comments.length})</h3>
-    {commentsLoading && <p className="studio-note">Loading comments...</p>}
+    <h2>Comments ({comments.length})</h2>
+    {commentsLoading && <p className="studio-note" aria-live="polite">Loading comments...</p>}
     {(() => {
       const byParent = new Map<number, Comment[]>();
       const ids = new Set(comments.map(comment => comment.id));
@@ -114,8 +131,9 @@ export function VideoExtras({ video, auth, onUpdated, onOpenProfile }: {
             <p>{comment.content}</p>
             <small>{new Date(comment.createdAt).toLocaleString()}</small>
             <div className="comment-actions">
-              <button type="button" disabled={!auth} onClick={() => toggleLike(comment.id)}>Like ({likes[comment.id] ?? 0})</button>
-              {auth && <button type="button" onClick={() => { setReplyTo(comment.id); setReplyText(''); }}>Reply</button>}
+              <button type="button" disabled={!auth || pendingLike !== null} aria-pressed={likedComments.includes(comment.id)}
+                onClick={() => toggleLike(comment.id)}>{likedComments.includes(comment.id) ? 'Unlike' : 'Like'} ({likes[comment.id] ?? 0})</button>
+              {auth && depth === 0 && <button type="button" onClick={() => { setReplyTo(comment.id); setReplyText(''); }}>Reply</button>}
             </div>
             {auth && replyTo === comment.id && <form onSubmit={reply} className="comment-reply-form">
               <label htmlFor={'reply-' + comment.id}>Reply to {comment.author}</label>

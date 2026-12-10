@@ -17,6 +17,8 @@ public class AppUser {
     private String avatarUrl = "";
     @Column(name = "username", length = 30, unique = true)
     private String username;
+    @Column(name = "google_subject", length = 255, unique = true)
+    private String googleSubject;
     protected AppUser() {}
     public AppUser(String email, String passwordHash) {
         this.email = email;
@@ -26,6 +28,14 @@ public class AppUser {
         this(email, passwordHash);
         setUsername(username);
     }
+
+    public static AppUser googleAccount(String email, String passwordHash, String username, String subject) {
+        AppUser user = new AppUser(email, passwordHash, username);
+        user.googleSubject = subject;
+        return user;
+    }
+
+    public String getGoogleSubject() { return googleSubject; }
 
     public String getUsername() {
         return username;

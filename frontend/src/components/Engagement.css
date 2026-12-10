@@ -1,0 +1,12 @@
+.language-selector,.engagement-button{border:1px solid var(--ux-border,#44454a);border-radius:8px;background:var(--ux-surface,#232427);color:var(--ux-text,#f5f5f5);font:inherit;font-size:13px;padding:8px;max-width:100%}
+.language-selector{min-width:0;max-width:115px;cursor:pointer}
+.engagement-panel{border:1px solid var(--ux-border,#44454a);border-radius:10px;padding:12px;margin:12px 0;max-width:100%}
+.engagement-panel p{margin:8px 0}
+.rating-stars,.resume-actions{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0}
+.rating-stars button{border:1px solid var(--ux-border,#44454a);border-radius:6px;background:var(--ux-surface,#232427);color:#eab308;font-size:24px;min-width:40px;min-height:44px}
+.rating-stars button[aria-pressed=true]{border-color:#eab308}
+.engagement-button{cursor:pointer;min-height:40px}
+.engagement-link,.engagement-panel a{color:inherit;text-decoration:underline}
+.subscription-control{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+html[data-theme=light] .rating-stars button{color:#8b5e00}
+@media(max-width:650px){.language-selector{font-size:11px;max-width:95px}.engagement-panel{padding:10px}}

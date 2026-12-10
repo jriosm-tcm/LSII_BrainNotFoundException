@@ -2,9 +2,9 @@ name: ProTube PR validation
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, develop]
   push:
-    branches: [main, Alexis]
+    branches: [main, develop, Alexis]
 
 permissions:
   contents: read
@@ -15,6 +15,28 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Reject tracked local data and environment files
+        run: |
+          python3 - <<'PY'
+          import os
+          import subprocess
+          from pathlib import PurePosixPath
+
+          allowed_env = {".env.example", "frontend/.env.development", "frontend/.env.production"}
+          bad = []
+          for raw in subprocess.check_output(["git", "ls-files", "-z"]).split(b"\x00"):
+              if not raw:
+                  continue
+              path = os.fsdecode(raw)
+              name = PurePosixPath(path).name
+              if (name.endswith((".mv.db", ".trace.db"))
+                  or path.startswith("store/")
+                  or (name == ".env" or name.startswith(".env.")) and path not in allowed_env
+                  or path.startswith(".run/") and name.endswith(".local.run.xml")):
+                  bad.append(path)
+          if bad:
+              raise SystemExit("Local-only files tracked by Git:\n" + "\n".join(bad))
+          PY
       - name: Node.js 22
         uses: actions/setup-node@v4
         with:
@@ -43,6 +65,32 @@ jobs:
       - name: Backend tests + JaCoCo coverage gate (>50%)
         working-directory: backend
         run: mvn -B -Pdev clean verify
+      - name: Report backend coverage by class
+        if: always()
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+          report = Path("backend/target/site/jacoco/jacoco.xml")
+          if not report.is_file():
+              print("JaCoCo report not generated")
+          else:
+              root = ET.parse(report).getroot()
+              def summary(node):
+                  fields = []
+                  for counter in node.findall("counter"):
+                      if counter.attrib["type"] not in ("LINE", "BRANCH", "INSTRUCTION"):
+                          continue
+                      covered = int(counter.attrib["covered"])
+                      missed = int(counter.attrib["missed"])
+                      total = covered + missed
+                      if total:
+                          fields.append(f'{counter.attrib["type"]} {100 * covered / total:.2f}% ({covered}/{total})')
+                  return ", ".join(fields)
+              print("BACKEND COVERAGE TOTAL:", summary(root))
+              for node in root.findall(".//class"):
+                  print("BACKEND COVERAGE CLASS:", node.attrib["name"].split("/")[-1], summary(node))
+          PY
       - name: Upload frontend coverage report
         if: always()
         uses: actions/upload-artifact@v4
@@ -61,6 +109,9 @@ jobs:
   e2e:
     # Playwright 1.55 supports Ubuntu 24.04; ubuntu-latest currently resolves to unsupported 26.04.
     runs-on: ubuntu-24.04
+    env:
+      ENV_PROTUBE_DB_USER: ci_protube
+      ENV_PROTUBE_DB_PASS: ci-only-isolated-db-password
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -74,8 +125,28 @@ jobs:
           sudo apt-get install -y ffmpeg
       - name: Prepare disposable Docker environment
         run: |
-          echo "POSTGRES_PASSWORD=ci-only-isolated-db-password" > .env
-          docker compose -f docker-compose.yml up --build -d
+          set -o pipefail
+          # The instructor supplies only the course variables, without a local .env.
+          env -u POSTGRES_PASSWORD ENV_PROTUBE_STORE_DIR= docker compose --env-file /dev/null -f docker-compose.yml config --format json | node -e 'const fs = require("fs"); const path = require("path"); const config = JSON.parse(fs.readFileSync(0, "utf8")); const db = config.services.db.environment; const backend = config.services.backend.environment; const mount = config.services.backend.volumes.find(v => v.target === "/data/videos"); if (db.POSTGRES_USER !== process.env.ENV_PROTUBE_DB_USER || backend.ENV_PROTUBE_DB_USER !== db.POSTGRES_USER || db.POSTGRES_PASSWORD !== process.env.ENV_PROTUBE_DB_PASS || backend.ENV_PROTUBE_DB_PASS !== db.POSTGRES_PASSWORD) throw new Error("Database environment mismatch"); if (!mount || mount.type !== "bind" || path.resolve(mount.source) !== path.resolve("store")) throw new Error("Expected default ./store bind mount"); if (config.services.frontend || !config.services.backend.ports.some(p => Number(p.target) === 8080 && String(p.published) === "8080")) throw new Error("Expected a single Spring Boot application service on 8080");'
+          if env -u ENV_PROTUBE_DB_PASS -u POSTGRES_PASSWORD docker compose --env-file /dev/null -f docker-compose.yml config --quiet > "$RUNNER_TEMP/protube-missing-pass.log" 2>&1; then
+            echo "Compose must reject a missing course password"
+            exit 1
+          fi
+          grep -q 'ENV_PROTUBE_DB_PASS' "$RUNNER_TEMP/protube-missing-pass.log"
+          export ENV_PROTUBE_STORE_DIR="$RUNNER_TEMP/protube-video-store"
+          printf "%s\n" "ENV_PROTUBE_STORE_DIR=$ENV_PROTUBE_STORE_DIR" >> "$GITHUB_ENV"
+          mkdir -p "$ENV_PROTUBE_STORE_DIR"
+          ffmpeg -hide_banner -loglevel error -f lavfi -i color=c=black:s=320x240:r=25 -t 1 -c:v libx264 -pix_fmt yuv420p "$ENV_PROTUBE_STORE_DIR/42.mp4"
+          ffmpeg -hide_banner -loglevel error -i "$ENV_PROTUBE_STORE_DIR/42.mp4" -frames:v 1 "$ENV_PROTUBE_STORE_DIR/42.webp"
+          printf "%s\n" '{"id":42,"width":320,"height":240,"duration":1,"title":"CI videoGrabber sample","user":"fixture_creator","meta":{"description":"External store integration fixture","categories":["Education"],"tags":["fixture"]}}' > "$ENV_PROTUBE_STORE_DIR/42.json"
+          docker compose -f docker-compose.yml config --quiet
+          # Maven Central may rate-limit a cold Docker build. Retry only the build, not application tests.
+          for attempt in 1 2 3; do
+            if docker compose -f docker-compose.yml build; then break; fi
+            if [ "$attempt" -eq 3 ]; then exit 1; fi
+            sleep "$((attempt * 15))"
+          done
+          docker compose -f docker-compose.yml up -d --no-build
       - name: Wait for ProTube HTTP API
         run: |
           for i in $(seq 1 60); do
@@ -86,7 +157,31 @@ jobs:
             sleep 3
           done
           docker compose -f docker-compose.yml ps
-          docker compose -f docker-compose.yml logs --tail=120 backend frontend
+          docker compose -f docker-compose.yml logs --tail=120 backend
+          exit 1
+      - name: Verify packaged React and SPA route forwarding
+        run: |
+          for route in / /login /register /watch/42 /users/fixture_creator /profile /studio /history /subscriptions /something-missing; do
+            curl --fail --silent --show-error "http://127.0.0.1:8080$route" -o "$RUNNER_TEMP/protube-spa.html"
+            grep -q 'id="root"' "$RUNNER_TEMP/protube-spa.html"
+          done
+          code=$(curl --silent --output /dev/null --write-out '%{http_code}' http://127.0.0.1:8080/assets/missing-asset.js)
+          test "$code" = 404
+          code=$(curl --silent --output /dev/null --write-out '%{http_code}' http://127.0.0.1:8080/media/missing-video.mp4)
+          test "$code" = 404
+      - name: Verify external videoGrabber store is imported and served
+        run: |
+          for i in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:8080/api/videos | node -e 'const fs=require("fs"); const videos=JSON.parse(fs.readFileSync(0,"utf8")); if (!videos.some(v=>String(v.id)==="42" && v.title==="CI videoGrabber sample")) process.exit(1)'; then
+              curl --fail --silent http://127.0.0.1:8080/media/42.mp4 -o "$RUNNER_TEMP/served-video.mp4"
+              cmp "$ENV_PROTUBE_STORE_DIR/42.mp4" "$RUNNER_TEMP/served-video.mp4"
+              curl --fail --silent http://127.0.0.1:8080/media/42.webp -o "$RUNNER_TEMP/served-thumbnail.webp"
+              cmp "$ENV_PROTUBE_STORE_DIR/42.webp" "$RUNNER_TEMP/served-thumbnail.webp"
+              exit 0
+            fi
+            sleep 2
+          done
+          docker compose -f docker-compose.yml logs --tail=100 backend
           exit 1
       - name: Verify registered users survive PostgreSQL and backend restart
         run: |
@@ -107,8 +202,6 @@ jobs:
             http://127.0.0.1:8080/api/auth/register >/dev/null
           docker compose -f docker-compose.yml restart db backend
           docker compose -f docker-compose.yml up -d --wait --wait-timeout 120 db backend
-          docker compose -f docker-compose.yml restart frontend
-          docker compose -f docker-compose.yml up -d --wait --wait-timeout 120 frontend
           for i in $(seq 1 60); do
             if csrf=$(csrf_token); then
               login_code=$(curl --silent --output /dev/null --write-out '%{http_code}' \
@@ -133,7 +226,7 @@ jobs:
       - name: Install Chromium browser
         working-directory: e2e
         run: npx playwright install --with-deps chromium
-      - name: Run E2E against disposable PostgreSQL + videos volume
+      - name: Run E2E against disposable PostgreSQL + video store
         working-directory: e2e
         env:
           CI: 'true'

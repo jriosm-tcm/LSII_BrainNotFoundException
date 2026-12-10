@@ -1,6 +1,10 @@
 package com.tecnocampus.LS2.protube_back.configuration;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.tecnocampus.LS2.protube_back.services.GoogleAccountService;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
+import org.springframework.security.oauth2.client.oidc.userinfo.OidcUserService;
 import com.tecnocampus.LS2.protube_back.services.CreatorIdentityService;
 import com.tecnocampus.LS2.protube_back.users.UserRepository;
 import org.springframework.context.annotation.Bean;
@@ -39,6 +43,7 @@ public class SecurityConfig {
     @Bean
     public UserDetailsService userDetailsService(UserRepository repository) {
         return email -> repository.findByEmailIgnoreCase(email)
+                .filter(user -> user.getGoogleSubject() == null)
                 .map(user -> User.withUsername(user.getEmail())
                         .password(user.getPasswordHash())
                         .roles("USER")
@@ -51,10 +56,12 @@ public class SecurityConfig {
     public SecurityFilterChain securityFilterChain(
             HttpSecurity http,
             ObjectMapper mapper,
-            CreatorIdentityService identities
+            CreatorIdentityService identities,
+            ObjectProvider<ClientRegistrationRepository> registrations,
+            GoogleAccountService googleAccounts
     ) throws Exception {
 
-        return http
+        http
                 .cors(Customizer.withDefaults())
 
                 .csrf(csrf -> csrf.csrfTokenRepository(
@@ -77,7 +84,8 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(
                                 HttpMethod.GET,
-                                "/api/auth/csrf"
+                                "/api/auth/csrf", "/api/auth/google/status",
+                                "/api/oauth2/authorization/google", "/api/login/oauth2/code/google"
                         ).permitAll()
 
                         .requestMatchers(
@@ -90,7 +98,8 @@ public class SecurityConfig {
                                 HttpMethod.GET,
                                 "/api/profile/me",
                                 "/api/videos/mine",
-                                "/api/videos/*/stats/studio"
+                                "/api/videos/*/stats/studio",
+                                "/api/videos/*/comments/likes/mine"
                         ).authenticated()
 
                         .requestMatchers(
@@ -211,9 +220,30 @@ public class SecurityConfig {
                                 )
                         )
                         .permitAll()
-                )
+                );
 
-                .build();
+        ClientRegistrationRepository clients = registrations.getIfAvailable();
+        if (clients != null) {
+            OidcUserService delegate = new OidcUserService();
+            http.oauth2Login(oauth -> oauth
+                    .clientRegistrationRepository(clients)
+                    .loginPage("/login")
+                    .authorizationEndpoint(endpoint -> endpoint.baseUri("/api/oauth2/authorization"))
+                    .redirectionEndpoint(endpoint -> endpoint.baseUri("/api/login/oauth2/code/*"))
+                    .userInfoEndpoint(endpoint -> endpoint.oidcUserService(request ->
+                            googleAccounts.authenticate(delegate.loadUser(request))))
+                    .successHandler((request, response, authentication) -> {
+                        response.setStatus(302);
+                        response.setHeader("Location", "/");
+                        response.setHeader("Cache-Control", "no-store");
+                    })
+                    .failureHandler((request, response, exception) -> {
+                        response.setStatus(302);
+                        response.setHeader("Location", "/login?oauth=failed");
+                        response.setHeader("Cache-Control", "no-store");
+                    }));
+        }
+        return http.build();
     }
 
     @Bean
