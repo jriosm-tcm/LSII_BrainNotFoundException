@@ -16,3 +16,20 @@ The independent workflow [ProTube dependency security](../.github/workflows/depe
 From frontend: npm ci; npm audit; npm audit --omit=dev.
 From repository root using the installed OSV Scanner v2: osv-scanner scan source --lockfile=backend/pom.xml.
 Reports and real advisory IDs are pending first workflow results. See https://google.github.io/osv-scanner/supported-languages-and-lockfiles/ and https://spring.io/security/.
+
+## First observed scan — 10 December 2026
+
+[Workflow run 48537128152](https://github.com/jriosm-tcm/LSII_BrainNotFoundException/actions/runs/48537128152).
+
+| Scope | Results |
+|---|---|
+| Frontend npm full tree | 39 vulnerable package entries (2 critical, 16 high, 20 moderate, 1 low) |
+| Frontend npm omit dev | 10 entries (1 critical, 6 high, 3 moderate) |
+| E2E resolved npm tree | 0 entries |
+| Maven OSV | 111 package/advisory records, 25 distinct package/version pairs; not 111 independently exploitable application vulnerabilities |
+
+Priority: axios and Vite, plus transitive cross-spawn/handlebars and other build tooling; Spring Boot 3.3.3 BOM (Tomcat, Spring Framework, Spring Security, Jackson), then other libraries. Some advisories require features or environments not used in ProTube. The npm audit's suggested major Jest downgrades must not be blindly applied. The production-only npm report includes tooling declared under dependencies; distinguish that from packages actually bundled in the Nginx image.
+
+### First remediation
+
+Updated the PostgreSQL JDBC driver from 42.7.2 to 42.7.15, released 23 November 2026, within the same 42.7 release family. The prior version was flagged for GHSA-98qh-xjc8-98pq / CVE-2026-42198 (fixed since 42.7.11); 42.7.15 is a newer security release. Sources: https://jdbc.postgresql.org/ and https://jdbc.postgresql.org/changelogs/2026-04-28-42.7.11-release/. No database schema, server version, volume or credentials changed. New CI, PostgreSQL persistence/E2E and repeat scan are required before declaring the update validated. Other findings remain open.
