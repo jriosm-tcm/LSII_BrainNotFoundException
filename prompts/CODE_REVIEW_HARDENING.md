@@ -61,3 +61,6 @@ User instruction: “pues haz la paginacion”. Implement client-side pagination
 
 ## Follow-up — accessibility (a11y)
 User instruction: “vale siguiente punto”, referring to accessibility. Add skip navigation, meaningful main/navigation landmarks, accessible names preserved on narrow viewports, keyboard focus indication, stronger muted-text contrast, reduced-motion CSS, registration instructions, video player name, comment heading hierarchy and accessible tabular analytics. Add Jest and browser keyboard/mobile checks; no claim of WCAG certification, captions or full assistive technology audit. Keep API and dependencies unchanged. Prior team approval and actual task association remain unverified.
+
+## Follow-up — final handoff and responsive verification
+User instruction: “vale pues haz lo que habias dicho”. Prioritize remaining delivery/team requirements and a bounded responsive check, without major new features or dependency migrations. Document verified CI outcomes and external Maven 429, preserve accurate revision scope, add narrow viewport reflow styles and browser tests at 320/768/1440 for public and authenticated pages. Do not invent evidence, approve prompts retroactively, change protected branches or open a PR. Prior team approval and actual task association remain unverified.
