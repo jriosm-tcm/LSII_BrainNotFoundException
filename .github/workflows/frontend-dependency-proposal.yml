@@ -1,0 +1,88 @@
+name: ProTube frontend dependency proposal
+on:
+  workflow_dispatch:
+  push:
+    branches: [Alexis]
+    paths:
+      - '.github/workflows/frontend-dependency-proposal.yml'
+permissions:
+  contents: read
+jobs:
+  proposal:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Resolve compatible security updates
+        run: |
+          cp package-lock.json /tmp/protube-original-lock.json
+          # Let npm resolve real published versions within current semver ranges.
+          # Never force major upgrades or downgrade Jest.
+          npm update cross-spawn handlebars --package-lock-only --ignore-scripts --no-audit --no-fund
+          set +e
+          npm audit fix --package-lock-only --ignore-scripts --no-fund --json > /tmp/protube-audit-fix.json
+          fix_status=$?
+          set -e
+          node -e 'const r=require("/tmp/protube-audit-fix.json");if(r.error) throw Error(JSON.stringify(r.error));console.log("AUDIT_FIX_STATUS",process.argv[1])' "$fix_status"
+          node <<'NODE'
+          const fs = require('node:fs');
+          const old = JSON.parse(fs.readFileSync('/tmp/protube-original-lock.json', 'utf8'));
+          const next = JSON.parse(fs.readFileSync('package-lock.json', 'utf8'));
+          const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
+          for (const name of ['axios','vite','jest','ts-jest','react','react-dom']) {
+            const path = 'node_modules/' + name;
+            const a = old.packages[path]?.version;
+            const b = next.packages[path]?.version;
+            if (a && b && a.split('.')[0] !== b.split('.')[0]) throw Error('Major version changed: '+name);
+          }
+          console.log('PROPOSAL_MANIFEST ' + JSON.stringify(pkg));
+          console.log('PROPOSAL_LOCK_HEADER ' + JSON.stringify(Object.fromEntries(Object.entries(next).filter(([k]) => k !== 'packages'))));
+          let count = 0;
+          for (const key of new Set([...Object.keys(old.packages), ...Object.keys(next.packages)])) {
+            if (JSON.stringify(old.packages[key]) === JSON.stringify(next.packages[key])) continue;
+            console.log('PROPOSAL_DELTA ' + JSON.stringify([key, next.packages[key] || null]));
+            count++;
+          }
+          console.log('PROPOSAL_DELTA_COUNT ' + count);
+          for (const [k,v] of Object.entries(next.packages)) if (/\/(cross-spawn|handlebars)$/.test(k)) console.log('CRITICAL_PACKAGE_VERSION',k,v.version);
+          NODE
+      - name: Save reproducible candidate
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-security-candidate
+          path: |
+            frontend/package.json
+            frontend/package-lock.json
+      - name: Install and verify candidate
+        run: |
+          npm ci
+          npm run build
+          npm run lint
+          npm test -- --ci --runInBand
+      - name: Report remaining vulnerabilities
+        if: always()
+        run: |
+          for scope in all production; do
+            if [ "$scope" = production ]; then npm audit --omit=dev --json > npm-audit-production.json || true
+            else npm audit --json > npm-audit-all.json || true; fi
+          done
+          node <<'NODE'
+          for(const scope of ['all','production']) {
+            const r=require('./npm-audit-'+scope+'.json');
+            if(!r.metadata?.vulnerabilities || r.error) throw Error('Incomplete audit '+scope);
+            console.log('CANDIDATE_AUDIT',scope,JSON.stringify(r.metadata.vulnerabilities));
+            for(const [k,v] of Object.entries(r.vulnerabilities||{})) console.log('REMAINING',scope,k,v.severity);
+          }
+          NODE
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: frontend-candidate-audit
+          path: frontend/npm-audit-*.json
