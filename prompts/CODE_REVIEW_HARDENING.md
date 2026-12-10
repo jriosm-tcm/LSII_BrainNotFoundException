@@ -52,3 +52,6 @@ Candidate validation passed; integrate the npm-generated manifest and all lockfi
 
 ## Follow-up — critical npm transitive dependencies
 User instruction: “VALE”, referring to remaining cross-spawn and handlebars critical findings. Resolve published compatible versions with npm update/audit fix without --force, preserve major versions and tests, audit full and production dependency trees. Use a read-only candidate workflow before integrating the generated lockfile. Do not claim vulnerabilities resolved unless the scanner confirms it.
+
+## Follow-up — delivery evidence refresh
+User instruction: “vale pues vamos a otra cosa”, after choosing to defer major dependency work. Reconcile DELIVERY.md and TESTING.md with actual 10 December functional CI logs; distinguish line coverage from other metrics, official main from post-deadline Alexis, implemented features from unverified ceremony evidence, and actual security baseline from an unmerged candidate. Check US/NFR acceptance gaps without inventing team approvals, emails, historical tasks or evidence. No main/develop changes or merges. Prior team approval and actual task association remain unverified.

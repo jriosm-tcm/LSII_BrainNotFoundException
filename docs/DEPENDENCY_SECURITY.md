@@ -45,3 +45,7 @@ The committed lockfile is reconstructed from the npm-generated candidate's compl
 ### Spring migration decision
 
 The last open-source Spring Boot 3.5 release was 3.5.16 (25 June 2026), so a 3.x-only upgrade does not restore ongoing OSS security maintenance. Spring Boot 4.2.0 is a published release and springdoc 3.2.1 is built for it. A major migration must be tested separately (Jackson compatibility, test starter/modules, Security filters, JPA, Swagger and disposable PostgreSQL persistence). No Spring upgrade has been applied yet. See https://spring.io/blog/2026/06/25/spring-boot-3-5-16-available-now/, https://spring.io/blog/2026/11/19/spring-boot-4-2-0-available-now/ and https://springdoc.org/faq.html.
+
+## Deferred candidate — 10 December 2026
+
+[Candidate workflow](https://github.com/jriosm-tcm/LSII_BrainNotFoundException/actions/runs/48540964559) resolved cross-spawn 7.1.2 and handlebars 4.7.10 with npm and ran 104 Jest tests, build and lint successfully. Full audit: 25 affected package entries (0 critical, 1 high, 24 moderate); omit-dev: 1 high (brace-expansion). This candidate changes 407 lockfile entries and is **not integrated**. The committed application still reports 35 affected npm entries (2 critical) and 110 Maven package/advisory records. The user chose to move on from dependency work to delivery documentation; retain the candidate artifacts for a later reviewed update and do not claim its results for the current lockfile. No Spring Boot major migration performed.
