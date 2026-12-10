@@ -41,7 +41,7 @@ export function AppHeader() {
           type="search"
           value={query}
           onChange={(event) => search(event.target.value)}
-          placeholder="Search videos, creators..."
+          placeholder="Search titles, descriptions, tags..."
           aria-label="Search videos"
         />
       </div>

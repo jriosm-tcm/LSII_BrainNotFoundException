@@ -64,3 +64,6 @@ User instruction: “vale siguiente punto”, referring to accessibility. Add sk
 
 ## Follow-up — final handoff and responsive verification
 User instruction: “vale pues haz lo que habias dicho”. Prioritize remaining delivery/team requirements and a bounded responsive check, without major new features or dependency migrations. Document verified CI outcomes and external Maven 429, preserve accurate revision scope, add narrow viewport reflow styles and browser tests at 320/768/1440 for public and authenticated pages. Do not invent evidence, approve prompts retroactively, change protected branches or open a PR. Prior team approval and actual task association remain unverified.
+
+## Follow-up — independent final technical review
+User instruction: “Haz los que no dependan de mis compañero”. Audit divergent branches, verify ruleset, retry the failed CI job only, compare Swagger/controller contracts, fix the confirmed VideoGrabber meta.categories import mismatch with a regression test, align search placeholder with actual supported fields, and document actual layered architecture, data relationships and exam defense. No merge, permissions change, credential disclosure or unverified approvals. Actual task link and prior team approval remain unverified.

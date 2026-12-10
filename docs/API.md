@@ -9,7 +9,7 @@ Base URL: `http://localhost:8080/api`. The user-facing app communicates with the
 | GET | `/auth/csrf` | Public | Obtain CSRF token and cookie |
 | POST | `/auth/register` | Public, CSRF | Register email/password/unique username |
 | POST | `/auth/login` | Public, CSRF | Start session; form fields email/password |
-| POST | `/auth/logout` | Signed in, CSRF | Invalidate session |
+| POST | `/auth/logout` | CSRF | Invalidate any existing session (Spring Security logout filter; no separate login requirement) |
 | GET | `/auth/me` | Signed in | Restore session and public creator name |
 | GET | `/profile/me` | Signed in | Own profile, including own email |
 | PUT | `/profile/me` | Signed in, CSRF | Update username and biography |
@@ -80,3 +80,7 @@ The sessionCookie scheme is informational: Swagger UI cannot set a browser Cooki
 - The backend stores files under `ENV_PROTUBE_STORE_DIR` (default `/data/videos` inside Compose); user data persists in PostgreSQL and Docker named volumes.
 
 This document reflects the branch code, not a guarantee that every edge case has passed a manual security audit.
+
+## Contract review — 10 December 2026
+
+Compared all 28 documented operations with the seven application REST controllers, Spring Security login/logout filters, their return schemas and access checks. Logout requires CSRF and invalidates any existing session; no separate authentication requirement is configured. Catalog search matches title, description, tags and category, not creator handles. The catalog API returns arrays; browser pagination does not change the contract. Media routes are static resource handlers rather than additional Swagger REST operations. Upload format checks currently verify file signatures/size, not full decoding or malware scanning. Swagger JSON and UI checks passed in the last E2E run. This source-level comparison does not replace testing every operation and error response.

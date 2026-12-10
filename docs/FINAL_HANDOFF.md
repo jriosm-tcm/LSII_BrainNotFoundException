@@ -35,3 +35,7 @@ The course deadline was 8 December 2026. The submitted/main revision and the sub
 4. Open http://localhost:8080; verify actual VideoGrabber titles, thumbnails and MP4 playback; navigate catalog/search pages; check login, creator profile, own uploads, comments and analytics. Use disposable data for mutations.
 5. Verify restart persistence without deleting volumes. Open http://localhost:8080/swagger-ui.html on the updated authorized revision.
 6. Record exact revision, date, machine and actual results in DELIVERY.md. No manual result is claimed until performed.
+
+## Updated repository settings — 10 December 2026
+
+GitHub now reports both main and develop protected. Active ruleset 29214479 explicitly includes refs/heads/main and refs/heads/develop, restricts deletion/force-push, requires PRs, one approval, last-push approval, stale review dismissal, conversation resolution, squash-only merges, Copilot review and unit-and-coverage/e2e checks. Copilot review on subsequent pushes is disabled; the team can enable it if required. The develop-compatible workflow remains in Alexis; confirm checks on the first authorized integration PR. Repository-wide squash-only merging and automatic deletion of merged branches are configured. No PR or merge performed by this review. See [branch audit](BRANCH_REVIEW.md) and [architecture](ARCHITECTURE.md).

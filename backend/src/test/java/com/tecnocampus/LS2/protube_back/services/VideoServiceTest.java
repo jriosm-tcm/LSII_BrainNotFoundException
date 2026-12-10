@@ -127,6 +127,20 @@ class VideoServiceTest {
     }
 
     @Test
+    void importsVideoGrabberPluralCategoriesWithoutOverwritingExistingEdits() throws IOException {
+        mapper.writeValue(store.resolve("81.json").toFile(), Map.of(
+                "title", "Legacy music", "user", "creator@example.com",
+                "meta", Map.of("description", "Example", "categories", List.of("", 12, " Music ", "Education"))));
+        Files.createFile(store.resolve("81.mp4"));
+        service.importLegacyMetadata();
+        assertEquals("Music", database.get("81").getCategory());
+        assertEquals("81", service.searchVideos("music").get(0).get("id"));
+        service.updateMetadata("81", "creator@example.com", "Edited", "", List.of(), "Technology");
+        service.importLegacyMetadata();
+        assertEquals("Technology", database.get("81").getCategory());
+    }
+
+    @Test
     void excludesVideoWithoutMp4FromListing() {
         database.put("9", new VideoMetadata("9", "Ghost", "creator@example.com", "", "Other", List.of()));
         assertEquals(List.of(), service.getVideos());
