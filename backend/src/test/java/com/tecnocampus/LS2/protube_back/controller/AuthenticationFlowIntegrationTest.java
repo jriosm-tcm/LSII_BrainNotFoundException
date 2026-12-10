@@ -75,6 +75,11 @@ class AuthenticationFlowIntegrationTest {
                 .andReturn();
     }
 
+    @Test void googleLoginIsDisabledByDefault() throws Exception {
+        mvc.perform(get("/api/auth/google/status"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.enabled").value(false));
+    }
+
     @Test void registrationRejectsAnExistingUsernameIgnoringCase() throws Exception {
         String email = registerAccount();
         String username = users.findByEmailIgnoreCase(email).orElseThrow().getUsername();
@@ -235,6 +240,7 @@ class AuthenticationFlowIntegrationTest {
         int count = 0;
         for (var item : paths) for (String method : java.util.List.of("get", "post", "put", "delete", "patch"))
             if (item.has(method)) count++;
-        assertEquals(36, count);
+        assertEquals(37, count);
+        assertTrue(paths.path("/api/auth/google/status").path("get").path("security").isEmpty());
     }
 }

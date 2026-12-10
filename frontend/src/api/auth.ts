@@ -11,3 +11,5 @@ export const login = (email: string, password: string) =>
 
 export const getCurrentUser = (signal?: AbortSignal) => api.get<Auth>('/auth/me', { signal });
 export const logout = () => api.post('/auth/logout');
+
+export const getGoogleLoginStatus = (signal?: AbortSignal) => api.get<{ enabled: boolean }>('/auth/google/status', { signal });

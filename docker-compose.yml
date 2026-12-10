@@ -27,8 +27,10 @@ services:
       ENV_PROTUBE_DB: protube
       ENV_PROTUBE_DB_USER: ${ENV_PROTUBE_DB_USER:-protube}
       ENV_PROTUBE_DB_PASS: ${ENV_PROTUBE_DB_PASS:?Set ENV_PROTUBE_DB_PASS}
-      ENV_PROTUBE_GOOGLE_CLIENT_ID: unused
-      ENV_PROTUBE_GOOGLE_CLIENT_SECRET: unused
+      ENV_PROTUBE_GOOGLE_ENABLED: ${ENV_PROTUBE_GOOGLE_ENABLED:-false}
+      ENV_PROTUBE_GOOGLE_CLIENT_ID: ${ENV_PROTUBE_GOOGLE_CLIENT_ID:-}
+      ENV_PROTUBE_GOOGLE_CLIENT_SECRET: ${ENV_PROTUBE_GOOGLE_CLIENT_SECRET:-}
+      ENV_PROTUBE_GOOGLE_REDIRECT_URI: ${ENV_PROTUBE_GOOGLE_REDIRECT_URI:-http://localhost:8080/api/login/oauth2/code/google}
       SPRING_JPA_HIBERNATE_DDL_AUTO: update
     volumes:
       # Portable host directory by default; explicit 'videos' selects the legacy named volume.

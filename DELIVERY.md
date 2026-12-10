@@ -1,6 +1,6 @@
 # Delivery of BrainNotFoundException — ProTube
 
-> **Status reviewed: 10 December 2026 — branch Alexis.** This report documents the tested development branch, not the submitted main revision. The kickoff specified 8 December 2026; a team member reports that the professor extended delivery to 11 December 2026. The exact cutoff hour is not independently confirmed. Delivery remains from main; confirm the extension and submit before the cutoff. ✅ = implemented/evidenced on Alexis, ⚠️ = partial or missing confirmation, ❌ = not claimed.
+> **Status reviewed: 10 December 2026 — integration candidate on feature/engagement-i18n.** The professor's announcement confirms 11 December 2026 at midnight as the final cutoff, DELIVERY.md, Docker Compose, port 8080, main, and sending any required secrets privately by email. This candidate includes PRs #5, #7 and #8 and the proposed PR #9 changes; full combined validation and final merge to main remain pending. Historical test metrics below refer to their linked revisions. ✅ = implemented/evidenced, ⚠️ = partial or pending validation, ❌ = not claimed.
 
 ## Revision and delivery scope
 
@@ -60,7 +60,9 @@ The upload draft's MP4/WebP `File` objects deliberately remain in local React st
 | ENV_PROTUBE_DB_HOST | db inside Compose |
 | ENV_PROTUBE_DB | protube (set internally by Compose) |
 | SPRING_PROFILES_ACTIVE | prod (PostgreSQL; set internally) |
-| ENV_PROTUBE_GOOGLE_CLIENT_ID / ENV_PROTUBE_GOOGLE_CLIENT_SECRET | OAuth configuration only if implemented; Compose provides unused placeholders, no actual credentials required |
+| ENV_PROTUBE_GOOGLE_ENABLED | Optional Google OIDC; defaults to false |
+| ENV_PROTUBE_GOOGLE_CLIENT_ID / ENV_PROTUBE_GOOGLE_CLIENT_SECRET | Required only when Google login is enabled; never commit credentials; provide privately to the professor |
+| ENV_PROTUBE_GOOGLE_REDIRECT_URI | Defaults to http://localhost:8080/api/login/oauth2/code/google; must match the Google client configuration |
 
 The backend retains support for legacy ENV_PROTUBE_DB_PWD for direct execution. Never commit actual credentials.
 
@@ -106,7 +108,7 @@ docker compose exec backend sh -c 'ls -lah "$ENV_PROTUBE_STORE_DIR"'
 curl --fail http://localhost:8080/api/videos
 ```
 
-On startup, numbered JSON records with matching MP4s are imported into PostgreSQL when the ID is new. Existing database edits take precedence and JSON files remain unchanged. Uploaded media and avatars use the mounted store; video metadata remains in PostgreSQL. Verify the sample title, thumbnail and playback, then restart the backend to verify persistence. CI now generates a disposable external-store fixture and uses a non-default database user. The audited 9 December Alexis run verified the fixture metadata and exact MP4/WebP bytes through HTTP, and verified registered-user persistence after DB/backend restart. Only the actual team video files and instructor-machine check remain unverified. These results postdate the original kickoff deadline and precede the team-reported extended date.
+On startup, numbered JSON records with matching MP4s are imported into PostgreSQL when the ID is new. Existing database edits take precedence and JSON files remain unchanged. Uploaded media and avatars use the mounted store; video metadata remains in PostgreSQL. Verify the sample title, thumbnail and playback, then restart the backend to verify persistence. CI now generates a disposable external-store fixture and uses a non-default database user. The audited 9 December Alexis run verified the fixture metadata and exact MP4/WebP bytes through HTTP, and verified registered-user persistence after DB/backend restart. Only the actual team video files and instructor-machine check remain unverified. These results postdate the original kickoff deadline and precede the confirmed extended date.
 
 ### Testing and CI evidence
 
@@ -143,15 +145,16 @@ Optional improvements are not MVP requirements. Features not implemented must no
 
 | Feature | Done | Comments |
 |---|:---:|---|
-| OAuth or similar external login | ❌ | Google OAuth is not demonstrated as a working feature. |
-| Video ratings | ❌ | No separate star/rating feature; comment likes are MVP and personal video likes are a separate feature. |
+| OAuth or similar external login | ⚠️ | Optional Google OIDC implemented and automated validation passed on [PR #8](https://github.com/jriosm-tcm/LSII_BrainNotFoundException/pull/8), now merged into develop. Real Google consent/token exchange remains to be confirmed. See [setup](docs/GOOGLE_LOGIN.md). |
+| Video ratings | ⚠️ | 1–5 stars per account/video, aggregate mean and count, persisted in PostgreSQL; implemented in PR #9, combined CI pending. |
 | Mobile / responsiveness | ✅ | Public/private route reflow tests at 320, 768 and 1440 px passed in [CI](https://github.com/jriosm-tcm/LSII_BrainNotFoundException/actions/runs/48635743489); targeted overflow checks, not a complete visual audit on physical devices. |
 | Favorite / liked videos | ✅ | Authenticated personal **Liked videos** list persisted in PostgreSQL. A second **Watch later** list is also provided. These are two built-in lists, not user-named playlists. |
-| Subscriptions to users | ❌ | Not implemented. |
-| Dark mode | ✅ | Dark/light selector with a browser-local preference, available on catalog and authentication routes. New targeted tests added; check the feature PR for results. |
-| Internationalization (i18n) | ❌ | Not implemented as a language-switching system. |
+| Subscriptions to users | ⚠️ | Subscribe/unsubscribe and private feed from followed creators; implemented in PR #9, combined CI pending. |
+| Dark mode | ✅ | Dark/light selector with a browser-local preference, available on catalog and authentication routes. Targeted tests passed on PR #7 and combined PR #8. |
+| Internationalization (i18n) | ⚠️ | English, Spanish and Catalan selector with persisted browser preference. Main navigation, catalog, auth and watch pages localized; advanced forms and some labels remain English. |
+| Watch history and resume | ⚠️ | Private PostgreSQL-backed progress, recent history and resume/start-over controls; implemented in PR #9, combined CI pending. |
 | Accessibility (a11y) | ⚠️ | Added keyboard skip link, semantic landmarks, mobile menu names, visible focus, contrast changes, reduced-motion styles, form instructions and tabular analytics. Targeted Jest/Chromium checks passed on 34e92796b497, analytics table Jest check passed on f6f709c4f2f6; complete WCAG/assistive technology audit and media captions not demonstrated. [CI](https://github.com/jriosm-tcm/LSII_BrainNotFoundException/actions/runs/48543938895). |
-| Other: category filter and share link | ✅ | URL-based catalog category filtering before pagination and public watch link copying with manual fallback. New tests require feature PR validation. |
+| Other: category filter and share link | ✅ | URL-based catalog category filtering before pagination and public watch link copying with manual fallback. Targeted tests passed on PR #7 and combined PR #8. |
 | Other: recommended videos | ✅ | Suggestions beside the player based on shared category, creator and tags. |
 | Other: thumbnails | ✅ | WebP image upload or client-side frame capture; WebP/browser codec support is required for automatic frame capture. |
 | Other: editable usernames | ✅ | Unique public username can be changed through the profile. |
@@ -165,7 +168,7 @@ Optional improvements are not MVP requirements. Features not implemented must no
 | External static storage (S3/Cloudinary) | ❌ | MP4/WebP stored in a mounted host directory or named Docker volume. |
 | Cache (Redis/Memcached) | ❌ | Not implemented. |
 | Design patterns | ✅ | Conventional Spring MVC/service/repository design and React component/context separation. No claim of formal advanced patterns beyond those used. |
-| API / technical documentation | ✅ | Markdown API docs plus OpenAPI specification and interactive Swagger UI for 28 application operations at /swagger-ui.html; session/CSRF instructions in [API.md](docs/API.md). MockMvc specification and Playwright Swagger UI checks passed through nginx. |
+| API / technical documentation | ✅ | Markdown API docs plus OpenAPI specification and interactive Swagger UI for 37 application operations in the combined candidate (28 baseline + Google status + 8 engagement operations; combined validation pending) at /swagger-ui.html; session/CSRF instructions in [API.md](docs/API.md). MockMvc specification and Playwright Swagger UI checks passed through nginx. |
 | Microservices | ❌ | Single Spring Boot backend. |
 | Hexagonal architecture | ❌ | Not implemented. |
 | Kubernetes | ❌ | Not implemented. |
@@ -176,8 +179,8 @@ Optional improvements are not MVP requirements. Features not implemented must no
 | Feature | Done | Comments / evidence |
 |---|:---:|---|
 | Sprint demos, daily sync, refinement, planning, retrospective | ⚠️ | Team needs to attach/link truthful evidence of ceremonies and presentations for each sprint; do not invent them. |
-| Gitflow or similar branching strategy | ⚠️ | develop initialized from main on 9 December; [Gitflow audit](docs/GITFLOW.md) documents the professor's model, CI targets and proposed PR template. Historical task PRs went directly to main. Actual integration and protected workflow remain pending. |
-| Pull request approvals, protections and Copilot review | ⚠️ | [Active ruleset](https://github.com/jriosm-tcm/LSII_BrainNotFoundException/rules/29214479) covers main and develop, requires PRs, one approval, last-push approval, stale review dismissal, conversation resolution, squash-only merges, Copilot review and required CI checks. Historical approvals and actual review resolution on the next integration PR remain to be verified. |
+| Gitflow or similar branching strategy | ⚠️ | develop initialized from main on 9 December; [Gitflow audit](docs/GITFLOW.md) documents the professor's model, CI targets and proposed PR template. Historical task PRs went directly to main. Protected workflow used for merged PRs #5, #7 and #8; final release remains pending. |
+| Pull request approvals, protections and Copilot review | ⚠️ | [Active ruleset](https://github.com/jriosm-tcm/LSII_BrainNotFoundException/rules/29214479) covers main and develop, requires PRs, one approval, last-push approval, stale review dismissal, conversation resolution, squash-only merges, Copilot review and required CI checks. PRs #5, #7 and #8 were approved and squash-merged through develop; PR #9 and final main approval remain pending. |
 | Project board and task backlog | ⚠️ | Acceptance criteria/stories tracked in [REQUIREMENT.md](REQUIREMENT.md). [Board](https://github.com/users/scruztcm/projects/2) exists as a referenced resource; actual task assignments, links and team visibility remain to be verified. |
 | Confluence or alternative documentation | ⚠️ | Markdown docs exist; no separate Confluence workspace confirmed. |
 | Slack or equivalent team communications | ⚠️ | Team must confirm evidence and platform if it wants to claim this improvement. |
@@ -244,4 +247,4 @@ See [final team handoff](docs/FINAL_HANDOFF.md) for owner/admin actions, real ev
 - [ ] Confirm the GitHub repository link was **emailed to the professor** by the confirmed extended deadline. No email delivery is claimed here.
 - [ ] Integrate the reviewed Alexis changes through develop and main before the confirmed extended deadline; require approval and green checks.
 
-**Delivery rule:** the course kickoff specifies 8 December 2026, delivery from `main`, and emailing the repository link. The extension to 11 December is reported by a team member; exact cutoff and instructor acceptance must be confirmed. Do not assume a midnight cutoff.
+**Delivery rule:** the course kickoff specifies 8 December 2026, delivery from `main`, and emailing the repository link. The professor's announcement confirms the extended deadline of 11 December 2026 at midnight, with the latest version on main, DELIVERY.md, Docker Compose and any necessary secrets sent privately to the professor.
