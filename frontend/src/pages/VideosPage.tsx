@@ -13,15 +13,28 @@ export function VideosPage() {
   const { loading, message, value } = useAllVideos(query);
   const openVideo = useVideoNavigation();
 
-  const totalPages = Math.max(1, Math.ceil(value.length / PAGE_SIZE));
+  const category = searchParams.get('category') ?? '';
+  const categoryOf = (video: (typeof value)[number]) => video.category?.trim() || 'Other';
+  const categories = [...new Set([...value.map(categoryOf), ...(category ? [category] : [])])]
+    .sort((a, b) => a.localeCompare(b));
+  const filteredVideos = category ? value.filter(video => categoryOf(video) === category) : value;
+  const totalPages = Math.max(1, Math.ceil(filteredVideos.length / PAGE_SIZE));
   const requestedPage = Number(searchParams.get('page') ?? '1');
   const currentPage = Number.isSafeInteger(requestedPage) && requestedPage > 0
     ? Math.min(requestedPage, totalPages) : 1;
   const start = (currentPage - 1) * PAGE_SIZE;
-  const end = Math.min(start + PAGE_SIZE, value.length);
-  const visibleVideos = value.slice(start, end);
+  const end = Math.min(start + PAGE_SIZE, filteredVideos.length);
+  const visibleVideos = filteredVideos.slice(start, end);
   const firstPageButton = Math.max(1, Math.min(currentPage - 2, totalPages - 4));
   const pageButtons = Array.from({ length: Math.min(5, totalPages) }, (_, index) => firstPageButton + index);
+
+  function changeCategory(next: string) {
+    const params = new URLSearchParams(searchParams);
+    params.delete('page');
+    if (next) params.set('category', next);
+    else params.delete('category');
+    setSearchParams(params);
+  }
 
   function goToPage(page: number) {
     if (page === currentPage || page < 1 || page > totalPages) return;
@@ -54,18 +67,27 @@ export function VideosPage() {
       </div>
       <div className="catalog-toolbar">
         <span className="section-title">Latest uploads</span>
-        <p>
-          {value.length} {value.length === 1 ? 'video' : 'videos'}
-        </p>
+        <div className="catalog-filter">
+          <label htmlFor="catalog-category">Category</label>
+          <select id="catalog-category" aria-label="Filter by category" value={category}
+            onChange={event => changeCategory(event.target.value)}>
+            <option value="">All categories</option>
+            {categories.map(name => <option key={name} value={name}>{name}</option>)}
+          </select>
+          <p>{filteredVideos.length} {filteredVideos.length === 1 ? 'video' : 'videos'}</p>
+        </div>
       </div>
       {loading === 'success' && query.trim() && value.length === 0 && (
         <p className="empty-state">No videos match your search. Try a different term.</p>
+      )}
+      {loading === 'success' && category && value.length > 0 && filteredVideos.length === 0 && (
+        <p className="empty-state">No videos match this category. Choose another category or All categories.</p>
       )}
       <CatalogGrid videos={visibleVideos} onWatch={openVideo} />
       {loading === 'success' && totalPages > 1 && (
         <nav className="catalog-pagination" aria-label="Catalog pagination">
           <p role="status" aria-live="polite">
-            Showing {start + 1}–{end} of {value.length} videos · Page {currentPage} of {totalPages}
+            Showing {start + 1}–{end} of {filteredVideos.length} videos · Page {currentPage} of {totalPages}
           </p>
           <div className="catalog-page-buttons">
             <button type="button" onClick={() => goToPage(currentPage - 1)} disabled={currentPage === 1}>
