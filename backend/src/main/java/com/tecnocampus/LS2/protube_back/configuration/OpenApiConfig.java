@@ -69,6 +69,9 @@ public class OpenApiConfig {
             describe(api, "/api/auth/logout", PathItem.HttpMethod.POST, "Authentication",
                     "Sign out", "Invalidates the session and expires the session cookie. Obtain a fresh CSRF token before another write.",
                     204, null, false, true);
+            describe(api, "/api/auth/google/status", PathItem.HttpMethod.GET, "Authentication",
+                    "Google sign-in availability", "True only when optional Google OpenID Connect login is configured; no credentials are exposed.",
+                    200, object("enabled", new BooleanSchema()), false, false);
             describe(api, "/api/auth/me", PathItem.HttpMethod.GET, "Authentication",
                     "Get signed-in account", "Returns only your own email and public name.",
                     200, account(), true, false);

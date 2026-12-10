@@ -1,0 +1,3 @@
+# Optional Google OAuth experiment
+
+User: “Vale vamos a probar”, after discussion of Google OAuth as an optional improvement. Implement on a separate branch from develop; keep release PR #6 and UX PR #7 intact. Preserve existing login, session and CSRF, make Google disabled by default, never commit credentials, use Spring Security OIDC authorization code flow, stable Google subject and verified email, reject automatic account linking and ambiguous collisions, configure Docker and add tests without using real credentials. Document live-test limits and optional setup. Prior team approval and actual task association remain unverified. No merge is authorized by this experiment.
