@@ -4,9 +4,8 @@
 
 ```mermaid
 flowchart LR
-    B[Browser] -->|HTTP 8080| N[Nginx frontend]
-    N -->|React static bundle| B
-    N -->|API and media proxy| S[Spring Boot 8080]
+    B[Browser] -->|HTTP 8080| S[Spring Boot 8080]
+    S -->|Bundled React static assets| B
     S --> F[Spring Security filters]
     F --> C[REST controllers]
     C --> V[Services]
