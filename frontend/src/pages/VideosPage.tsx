@@ -1,3 +1,4 @@
+import { useLanguage } from '../i18n/LanguageContext';
 import { useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { CatalogGrid } from '../components/CatalogGrid';
@@ -7,6 +8,7 @@ import { useAllVideos } from '../hooks/useAllVideos';
 const PAGE_SIZE = 12;
 
 export function VideosPage() {
+  const { t } = useLanguage();
   const [searchParams, setSearchParams] = useSearchParams();
   const heading = useRef<HTMLHeadingElement>(null);
   const query = searchParams.get('q') ?? '';
@@ -48,40 +50,40 @@ export function VideosPage() {
 
   return (
     <>
-      {(loading === 'loading' || loading === 'idle') && <p className="loading-state" aria-live="polite">Loading videos...</p>}
+      {(loading === 'loading' || loading === 'idle') && <p className="loading-state" aria-live="polite">{t("Loading videos...")}</p>}
       {loading === 'error' && <p role="alert">{message}</p>}
       {loading === 'success' && value.length === 0 && !query.trim() && (
-        <p className="empty-state">No videos yet. Upload your first video to get started.</p>
+        <p className="empty-state">{t("No videos yet. Upload your first video to get started.")}</p>
       )}
       <div className="discover-heading">
         <div>
           <span className="eyebrow">PROTUBE DISCOVER</span>
           <h1 ref={heading} tabIndex={-1} className="catalog-heading">
-            Explore videos<span className="heading-dot">.</span>
+            {t("Explore videos")}<span className="heading-dot">.</span>
           </h1>
-          <p>Watch what creators are sharing.</p>
+          <p>{t("Watch what creators are sharing.")}</p>
         </div>
         <span className="live-pill">
           <span className="live-dot" /> DISCOVER
         </span>
       </div>
       <div className="catalog-toolbar">
-        <span className="section-title">Latest uploads</span>
+        <span className="section-title">{t("Latest uploads")}</span>
         <div className="catalog-filter">
-          <label htmlFor="catalog-category">Category</label>
+          <label htmlFor="catalog-category">{t('Category')}</label>
           <select id="catalog-category" aria-label="Filter by category" value={category}
             onChange={event => changeCategory(event.target.value)}>
-            <option value="">All categories</option>
+            <option value="">{t('All categories')}</option>
             {categories.map(name => <option key={name} value={name}>{name}</option>)}
           </select>
-          <p>{filteredVideos.length} {filteredVideos.length === 1 ? 'video' : 'videos'}</p>
+          <p>{filteredVideos.length} {t(filteredVideos.length === 1 ? 'video' : 'videos')}</p>
         </div>
       </div>
       {loading === 'success' && query.trim() && value.length === 0 && (
-        <p className="empty-state">No videos match your search. Try a different term.</p>
+        <p className="empty-state">{t("No videos match your search. Try a different term.")}</p>
       )}
       {loading === 'success' && category && value.length > 0 && filteredVideos.length === 0 && (
-        <p className="empty-state">No videos match this category. Choose another category or All categories.</p>
+        <p className="empty-state">{t('No videos match this category. Choose another category or All categories.')}</p>
       )}
       <CatalogGrid videos={visibleVideos} onWatch={openVideo} />
       {loading === 'success' && totalPages > 1 && (
@@ -91,7 +93,7 @@ export function VideosPage() {
           </p>
           <div className="catalog-page-buttons">
             <button type="button" onClick={() => goToPage(currentPage - 1)} disabled={currentPage === 1}>
-              Previous
+              {t('Previous')}
             </button>
             {pageButtons.map(page => (
               <button type="button" key={page} aria-label={`Page ${page}`}
@@ -101,7 +103,7 @@ export function VideosPage() {
               </button>
             ))}
             <button type="button" onClick={() => goToPage(currentPage + 1)} disabled={currentPage === totalPages}>
-              Next
+              {t('Next')}
             </button>
           </div>
         </nav>

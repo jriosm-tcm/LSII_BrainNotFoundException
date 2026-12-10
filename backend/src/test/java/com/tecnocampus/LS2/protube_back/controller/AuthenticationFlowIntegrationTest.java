@@ -240,7 +240,7 @@ class AuthenticationFlowIntegrationTest {
         int count = 0;
         for (var item : paths) for (String method : java.util.List.of("get", "post", "put", "delete", "patch"))
             if (item.has(method)) count++;
-        assertEquals(29, count);
+        assertEquals(37, count);
         assertTrue(paths.path("/api/auth/google/status").path("get").path("security").isEmpty());
     }
 }

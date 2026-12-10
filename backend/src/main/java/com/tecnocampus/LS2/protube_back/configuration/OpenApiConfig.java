@@ -145,6 +145,17 @@ public class OpenApiConfig {
                     "Toggle a saved video", "Collection: liked or watch-later. Returns the new saved state.",
                     200, object("saved", new BooleanSchema()), true, true, 400, 404);
 
+            Schema<?> rating = object("average", new io.swagger.v3.oas.models.media.NumberSchema(), "count", count(), "ownRating", count());
+            Schema<?> subscription = object("subscribed", new BooleanSchema(), "canSubscribe", new BooleanSchema());
+            Schema<?> history = object("videoId", text(), "seconds", count(), "updatedAt", new StringSchema().format("date-time").nullable(true));
+            describe(api, "/api/videos/{id}/rating", PathItem.HttpMethod.GET, "Engagement", "Get video rating", "Public average and count; own rating for authenticated users.", 200, rating, false, false, 404);
+            describe(api, "/api/videos/{id}/rating", PathItem.HttpMethod.PUT, "Engagement", "Set rating", "One rating per account, 1 to 5 stars.", 200, rating, true, true, 400, 404);
+            describe(api, "/api/subscriptions", PathItem.HttpMethod.GET, "Engagement", "List subscriptions", "Private creator handles.", 200, array(text()), true, false);
+            describe(api, "/api/subscriptions/{handle}", PathItem.HttpMethod.GET, "Engagement", "Subscription status", "Private subscription state.", 200, subscription, true, false, 404);
+            describe(api, "/api/subscriptions/{handle}", PathItem.HttpMethod.PUT, "Engagement", "Set subscription", "Subscribe or unsubscribe explicitly.", 200, subscription, true, true, 400, 404);
+            describe(api, "/api/history", PathItem.HttpMethod.GET, "Engagement", "Watch history", "Latest 100 private playback records.", 200, array(history), true, false);
+            describe(api, "/api/history/{id}", PathItem.HttpMethod.GET, "Engagement", "Playback position", "Own saved position or zero.", 200, history, true, false, 404);
+            describe(api, "/api/history/{id}", PathItem.HttpMethod.PUT, "Engagement", "Save playback position", "Position in seconds.", 200, history, true, true, 400, 404);
             // Explicit multipart schemas keep file inputs usable in Swagger UI.
             operation(api, "/api/videos/upload", PathItem.HttpMethod.POST)
                     .requestBody(body("multipart/form-data", object("file", binary(), "title", text(),
